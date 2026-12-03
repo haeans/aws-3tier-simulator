@@ -23,6 +23,7 @@
 | cost | 비용 |
 | settings | 서버·DB 크기·Auto Scaling 설정 |
 | network | 라우팅 테이블·보안 그룹 |
+| facts | 네트워크 사실 계산기 (factsDiff 결과는 test-results/facts-diff.json) |
 | compare | 구성 두 개 비교 |
 | regression | 기준선 스냅샷 |
 | baseline-v1 | v1 판정 기준선 (52-2 비교 뒤 지움) |

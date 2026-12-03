@@ -134,40 +134,40 @@ function factsDiff(s = state) { /* {rule, v1, facts}[] — 52-1 비교용, 52-2�
 
 ### Task 1-1: 서브넷 바깥 연결 (`subnetReach`)
 
-- [ ] **Step 1: 실패하는 테스트** (`tests/facts.spec.js`)
+- [x] **Step 1: 실패하는 테스트** (`tests/facts.spec.js`)
   - `'정상 구성: 퍼블릭은 public, NAT 있는 AZ의 프라이빗은 private, DB 서브넷은 isolated'` — `buildValidArch` 후 `computeFacts()`의 `subnetReach` 값 확인
   - `'IGW가 없으면 퍼블릭 서브넷도 isolated'`
   - `'NAT가 IGW와 이어지지 않으면 프라이빗 서브넷은 isolated'` (NAT-04와 같은 뜻)
-- [ ] **Step 2:** `npx playwright test facts` → FAIL (`computeFacts is not defined`)
-- [ ] **Step 3:** `computeFacts`의 `subnetReach` 부분 구현
-- [ ] **Step 4:** `npx playwright test facts` → PASS
+- [x] **Step 2:** `npx playwright test facts` → FAIL (`computeFacts is not defined`)
+- [x] **Step 3:** `computeFacts`의 `subnetReach` 부분 구현
+- [x] **Step 4:** `npx playwright test facts` → PASS
 
 ### Task 1-2: 인터넷에서 닿음 / 밖으로 나감 (`internetIn`·`internetOut`)
 
-- [ ] **Step 1: 실패하는 테스트**
+- [x] **Step 1: 실패하는 테스트**
   - `'정상 구성: LB는 internetIn, EC2·RDS는 아님'`
   - `'EC2를 IGW와 직접 이으면 퍼블릭 서브넷일 때만 internetIn'` (판정 8·9 뜻)
   - `'프라이빗 EC2는 NAT 경로가 있을 때만 internetOut'`
   - `'반쯤 그린 구성(VPC 없음, 선 없는 박스)에서 예외 없이 빈 결과'` (Review Focus 2)
   - `'선이 고리 모양이어도 계산이 끝난다'` (Review Focus 3)
-- [ ] **Step 2:** FAIL 확인 → **Step 3:** 구현 → **Step 4:** PASS 확인
+- [x] **Step 2:** FAIL 확인 → **Step 3:** 구현 → **Step 4:** PASS 확인
 
 ### Task 1-3: 요청 경로 (`reach`·`path`)와 AZ 장애 (`factsWithoutAz`)
 
-- [ ] **Step 1: 실패하는 테스트**
+- [x] **Step 1: 실패하는 테스트**
   - `'정상 구성: 사용자 → RDS reach가 true, path는 IGW·LB·EC2를 거친다'`
   - `'예시 hybrid: EC2 → 온프레미스 DB reach가 true (VGW·VPN 거쳐)'` (Review Focus 4)
   - `'예시 serverless: 사용자 → DynamoDB reach가 true (VPC 밖)'` (Review Focus 4)
   - `'예시 ha: AZ A를 꺼도 사용자 → RDS Standby 경로가 산다'`
-  - `'예시 basic: EC2가 한 AZ뿐이면 그 AZ를 끄면 사용자 → DB 경로가 끊긴다'`
-- [ ] **Step 2:** FAIL 확인 → **Step 3:** 구현 → **Step 4:** PASS 확인
+  - `'EC2가 한 AZ뿐이면 그 AZ를 끄면 사용자 → DB 경로가 끊긴다'` (basic은 EC2가 두 AZ라 AZ B의 EC2를 지우고 확인)
+- [x] **Step 2:** FAIL 확인 → **Step 3:** 구현 → **Step 4:** PASS 확인
 
 ### Task 1-4: 기존 판정과 나란히 비교 (`factsDiff`)
 
-- [ ] **Step 1:** `factsDiff` 구현 — 분류표에서 **사실**로 분류된 판정마다 "v1 판정이 걸렸나 / 사실로 보면 걸려야 하나"를 비교
-- [ ] **Step 2:** `tests/facts.spec.js`에 `'모든 예시에서 factsDiff 결과를 파일로 남긴다'` — 결과를 `test-results/facts-diff.json`에 쓰기 (테스트는 항상 통과, 기록용)
-- [ ] **Step 3:** 차이 목록을 이 문서 [52-1 차이 목록]에 옮기고, 항목마다 "엔진이 맞음 / v1이 맞음(엔진 고침)"을 표시 → 사용자 승인
-- [ ] **Step 4:** `/ship` (2.1.0) → 사용자 보고(화면 변화 없음: 결과만) → 커밋·PR (승인)
+- [x] **Step 1:** `factsDiff` 구현 — 분류표에서 **사실**로 분류된 판정마다 "v1 판정이 걸렸나 / 사실로 보면 걸려야 하나"를 비교
+- [x] **Step 2:** `tests/facts.spec.js`에 `'모든 예시에서 factsDiff 결과를 파일로 남긴다'` — 결과를 `test-results/facts-diff.json`에 쓰기 (테스트는 항상 통과, 기록용)
+- [x] **Step 3:** 차이 목록을 이 문서 [52-1 차이 목록]에 옮기고, 항목마다 "엔진이 맞음 / v1이 맞음(엔진 고침)"을 표시 → 사용자 승인
+- [x] **Step 4:** `/ship` (2.1.0) → 사용자 보고(화면 변화 없음: 결과만) → 커밋·PR (승인)
 
 ---
 
@@ -194,8 +194,8 @@ function factsDiff(s = state) { /* {rule, v1, facts}[] — 52-1 비교용, 52-2�
 | 5 앱-DB 연결 | 사실 | 앱 → DB `reach` (VGW 너머 IDC DB 포함) | |
 | 6 외부 통신 | 사실 | 프라이빗 EC2가 `internetOut` | 제안 19·20을 여기로 합침 |
 | 7 고가용성 | 사실 | `factsWithoutAz`로 AZ 하나 꺼져도 사용자 → DB 경로 | |
-| 8 서버 경로 | 사실 | 서버가 IGW로 바로 나감 = 퍼블릭 아닌데 IGW 연결 | NET-02 |
-| 9 서버 노출 | 사실 | 서버가 `internetIn`에 있음 (경고) | |
+| 8 서버 경로 | 사실 | 인터넷 쪽(IGW·사용자)과 바로 이었는데 `internetIn`이 아닌 서버 = 닿지 않는 연결 | NET-02. 사용자—프라이빗 EC2도 여기로 (52-1 차이, 승인) |
+| 9 서버 노출 | 사실 | 서버가 `internetIn`에 있음 (경고) | 퍼블릭 서브넷 서버만 |
 | 10 NAT 방향 | 사실 | NAT로 들어오는 요청은 닿지 않음 | NET-05 |
 | 11 서버 위치 | 사실 | EC2의 `subnetReach` = public (경고) | |
 | 12 DB 위치 | 사실 | DB의 `subnetReach` = public (경고) | |
@@ -250,9 +250,13 @@ function factsDiff(s = state) { /* {rule, v1, facts}[] — 52-1 비교용, 52-2�
 
 ## 52-1 차이 목록 (52-1 Task 1-4에서 채움)
 
+비교한 구성: 예시 9개 + "고쳐 보세요" 실수 5개 각각 (판정 1·3~9·11·12·16~18·20·24·25·27). 처음 3건, 2건은 비교 쪽·엔진을 고쳐 없앰.
+
 | 예시 | 판정 | v1 | 사실 | 맞는 쪽 |
 |---|---|---|---|---|
-| (작성 전) | | | | |
+| tiers | 11 서버 위치 | 없음 | 걸림 | v1 (웹 서버의 퍼블릭 서브넷은 제안 25가 다룸, 51번 결정) → 비교식 고침 |
+| serverless-vpc | 7 고가용성 | 없음 | 걸림 | v1 (RDS Proxy는 여러 AZ에 걸친 관리형인데 엔진이 AZ와 함께 껐음) → 엔진 고침 |
+| fix: 사용자—EC2 | 9 서버 노출 | 걸림(경고) | 안 걸림 | 엔진 (프라이빗 EC2는 공인 IP·IGW 경로가 없어 노출이 아니라 닿지 않음, NET-02) → 52-2에서 판정 8(오류)로 (사용자 승인) |
 
 
 ## 진행 상태
@@ -260,7 +264,7 @@ function factsDiff(s = state) { /* {rule, v1, facts}[] — 52-1 비교용, 52-2�
 | 단계 | 상태 | 브랜치·PR |
 |---|---|---|
 | 52-0 준비 | 끝 (2.0.0) | refactor/52-v2 |
-| 52-1 사실 계산기 | 시작 전 | |
+| 52-1 사실 계산기 | 끝 (2.1.0) | refactor/52-v2 |
 | 52-2 판정 이전 | 시작 전 | |
 | 52-3 흐름·장애·채점 | 시작 전 | |
 | 52-4 숫자 정리 | 시작 전 | |

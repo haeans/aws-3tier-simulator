@@ -209,6 +209,7 @@ aws-3tier-simulator/
 │   │   ├─ simulation.js      성능 시뮬레이션 계산 엔진 simulateTraffic (화면과 분리)
 │   │   ├─ cost.js            월 비용 costOf(구성)·nodeMonthlyCost(박스) (가격표 js/data/cost.js, 근거 criteria/cost.md)
 │   │   ├─ (validation.js에 48번 판정 20·21과 옮기기 전 구성 ONPREM_RULES·isOnpremOnly, 49번 판정 22·23, 50번 판정 24·hasServerlessEntry. suggestions.js에 제안 21~24)
+│   │   ├─ facts.js           네트워크 사실 계산기 computeFacts(s, down)·factsWithoutAz (52번 v2, 근거 criteria/network.md)
 │   │   ├─ network.js         네트워크 ② 라우팅 테이블 networkRouteTable(서브넷)·보안 그룹 networkSecurityGroup(박스) 계산 (구성 s를 인자로)
 │   │   ├─ compare.js         구성 두 개 비교 compareConfigs(a, b, rps): 판정·트래픽·AZ 장애 요약(compareSummary)·박스 차이·제안 차이
 │   │   ├─ problems.js        문제 채점 gradeProblem(구성 s를 인자로): 요구 사항별 충족·없는 역할. 역할 조회 도구(problem…)
