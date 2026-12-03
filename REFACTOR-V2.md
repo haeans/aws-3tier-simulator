@@ -1,0 +1,205 @@
+# v2 재구성 계획 — 확실한 판정, 중간 깊이
+
+작성: 2026-12-03 · v1.71.0 기준 · ROADMAP 52번
+
+> **작업자(AI 포함)에게:** 단계마다 superpowers:executing-plans로 이 문서의 체크박스를 따라간다.
+> CLAUDE.md가 이 문서보다 우선이다 (한 단계씩, 사용자 확인, 커밋·PR 승인). 다른 점이 있으면 사용자에게 알린다.
+
+**목표:** 판정·흐름·장애·채점이 "네트워크 사실 계산기" 하나를 보게 바꾸고, 그림만 보고 답이 하나인 것만 판정한다.
+
+**구조:** 그림(state) → `computeFacts(s)`(js/rules/facts.js) → 판정 · 흐름 점 · 장애 · 미션/문제 채점.
+트레이드오프는 판정하지 않고 "생각해 볼 점"(질문)으로 보여 준다. 디자인은 AWS 공식 아키텍처 다이어그램 관례(시각 스타일만).
+
+**기술:** 기존 그대로 — 일반 `<script>`, 외부 라이브러리 없음, `// @ts-check`, Playwright(Edge), ESLint + tsc.
+
+**관점:** AWS 본사 리뷰어(근거가 확실한가, 인증처럼 오해받지 않는가) + AWS를 아는 개발자(구조가 단순하고 오래가는가).
+
+
+## 확정한 결정 (2026-12-03 사용자: "전부 추천 방안으로")
+
+| # | 결정 | 내용 |
+|---|---|---|
+| 1 | 성능 시뮬레이션 | 숫자(초당 요청·사용률) 없앰. **장애 생존 + 병목 위치**만. 흐름 점 애니메이션은 유지 |
+| 2 | 비용 | 금액 없앰. **비용이 드는 곳**(NAT 시간·데이터, Multi-AZ 등)만 + AWS Pricing Calculator 링크 |
+| 3 | 서버·DB 크기, Auto Scaling 설정 | 없앰 |
+| 4 | 시점 | 지금(SQS·SNS 전에) |
+| 5 | 생각해 볼 점 | 결과 패널, 오류·경고 아래에 질문 형태 |
+| 6 | "정상" 문구 | "필수 조건 충족"으로 |
+| 7 | EC2 역할 | 사용자가 정함 (처음에만 짐작해서 채움, 판정은 정한 값 기준) |
+| 8 | 판정 26 "요청 방향"(X등급) | 삭제 → 생각해 볼 점 |
+| 9 | 남은 계획 | 네트워크 ③ 삭제, 멀티 리전은 DR 4전략 비교로 축소, 보안은 범위 제한 |
+| 10 | 순서 | 엔진(52-1~52-4) → 디자인(52-5) |
+| 11 | 박스 크기 | 아이콘 크기에 맞춰 선이 아이콘에 닿게 (테스트 좌표 수정 동반) |
+| 12 | AWS Cloud 틀 | 그림 |
+| 13 | 저장 호환 | 기존 저장 구성이 열려야 함 (없앤 칸은 읽고 무시) |
+| 14 | 버전 | v2 재구성 시작(52-0)이 2.0.0. 이후 변경마다 가운데 숫자만 올린다 (2.1.0, 2.2.0, …, 2.12.0). 끝 숫자는 0 (2026-12-03 사용자) |
+| 15 | 개발 도구 | 디자인 갤러리 `dev/gallery.html` 커밋. fast-check는 52-1에서 필요하면 승인 요청 |
+
+
+## 전체 규칙 (모든 단계에 적용)
+
+- **판정 범위:** 그림만 보고 답이 하나인 것 — 인터넷에서 닿는가, 밖으로 나갈 수 있는가, A→B 요청이 가는가, AZ 하나가 꺼져도 경로가 사는가, 필수 짝(VPN = 고객 게이트웨이 + VGW 등), 서브넷·AZ 개수.
+  판정하지 않음 — 크기·처리량·정확한 금액·IAM 정책·튜닝값.
+- **등급:** 오류 = 공식 문서상 동작 안 함(A) / 경고 = Security Hub·Config 지적(B) / 생각해 볼 점 = Well-Architected 질문(C) / 근거 없음(X) = 만들지 않음.
+- **화면 문구는 핵심만** (CLAUDE.md): 한 항목 1문장(최대 2문장), "무엇 + 어떻게". 근거·예외·숫자는 "자세히"로 접는다. 다 적으려 하지 않는다.
+- 예시 값(포트·CIDR)은 "예시"라고 표시한다 (판정에 쓰지 않음).
+- **코드 주석은 아주 최소한** (CLAUDE.md): "왜"와 근거 ID(`// 근거: NET-01`)만 한 줄. 다시 쓰는 파일은 번호·이력·설명 주석을 걷어낸다. JSDoc은 tsc 타입 검사에 필요한 곳만.
+- `computeFacts`는 구성을 인자로 받는다 (전역 `state` 직접 읽기 금지, R3 원칙). js/rules/는 js/ui/에 기대지 않는다 (R2).
+- 브랜치는 `refactor/52-v2` 하나. 단계마다: 구현 → `npm run lint`·`npm test` → Playwright로 먼저 해 보기 → 사용자 테스트 2~4개 → 확인 → 커밋·PR(승인).
+
+
+## 확인할 곳 (Review Focus)
+
+1. **기존 저장 구성:** 크기·Auto Scaling 설정이 든 저장 파일·localStorage를 열어도 오류 없이 열리고, 없앤 칸은 무시된다 (52-4).
+2. **반쯤 그린 구성:** IGW만 있고 VPC 없음, 서브넷 밖 박스, 선 없는 박스 — 사실 계산기가 예외 없이 "닿지 않음"을 돌려준다 (52-1).
+3. **고리 모양 연결:** A–B–C–A처럼 선이 돌아오는 구성에서 탐색이 끝난다 (52-1).
+4. **IDC·서버리스처럼 VPC 밖 경로:** 온프레미스(VPN/DX), API Gateway→Lambda(VPC 밖) 경로도 사실 계산기가 닿음으로 본다 (52-1).
+5. **진행 중이던 미션·문제:** 저장된 미션 진행 상태가 새 채점에서도 유지된다 (52-3).
+
+
+## 단계 개요
+
+| 단계 | 내용 | 화면 변화 | 버전 |
+|---|---|---|---|
+| 52-0 준비 | 기준선 고정, 디자인 갤러리, 판정·제안 분류표, criteria/network.md | 없음 | 2.0.0 |
+| 52-1 사실 계산기 | `computeFacts` + 기존 판정과 나란히 비교한 차이 목록 | 없음 | 2.1.0 |
+| 52-2 판정 이전 | 판정·제안을 사실 위로, 생각해 볼 점, "필수 조건 충족", 문구 다듬기 | 결과 패널 | 2.2.0 |
+| 52-3 흐름·장애·채점 | 흐름 점 = 사실 경로, 장애 = 끄고 다시 계산, 미션·문제 = 사실 채점 | 시뮬레이션 탭 | 2.3.0 |
+| 52-4 숫자 정리 | 성능 숫자·금액·크기 설정 제거, 비용 요인, 저장 호환 | 결과 패널·설명 패널 | 2.4.0 |
+| 52-5 디자인 | AWS 다이어그램 스타일, 박스 = 아이콘 크기, AWS Cloud 틀 | 전체 | 2.5.0 |
+| 이후 | 53 SQS·SNS → 54 보안(범위 제한) → 55 DR 4전략 비교 → 56 완성본 다듬기 | 기능별 | — |
+
+52-2 이후 단계의 세부 작업은 **그 단계를 시작할 때** 이 문서에 추가한다 (앞 단계의 차이 목록·분류표를 봐야 정할 수 있음).
+
+
+---
+
+## 52-0 준비
+
+### Task 0-1: 판정·제안 분류표와 근거 정리
+
+**Files:**
+- Create: `criteria/network.md` — 사실 계산기 규칙과 근거 (AWS VPC 공식 문서): 퍼블릭 서브넷 = IGW 경로, 프라이빗 → NAT 경로, 라우팅은 가장 긴 접두사 우선, 보안 그룹은 응답 자동 허용(stateful), NACL은 다루지 않음(기본 NACL 전부 허용), 게이트웨이 엔드포인트(S3·DynamoDB)는 라우팅 경로, 인터페이스 엔드포인트는 서브넷 안 ENI
+- Modify: `REFACTOR-V2.md` — 아래 [분류표]를 채운다
+
+- [ ] **Step 1:** AWS 공식 문서 조사 (WebSearch·WebFetch, 기존 승인 범위). 항목마다 근거 ID(`NET-01`…)·URL·확인 날짜
+- [ ] **Step 2:** 판정 1~27·P1, 제안 1~26을 하나씩 읽고 분류: **사실**(사실 계산기로 옮김) / **생각**(생각해 볼 점) / **삭제**(X등급·숫자 기반)
+- [ ] **Step 3:** 사용자 승인 (AskUserQuestion: 애매한 항목만 추천안과 함께)
+
+### Task 0-2: 기준선 고정
+
+**Files:**
+- Create: `tests/baseline-v1.spec.js` — 모든 예시(`EXAMPLES`의 key 전부, 'fix'는 고정 seed 3개)에 대해 `{status, issues, praises, sug}`를 JSON 스냅샷으로 저장
+- Create: `tests/visual.spec.js` — 예시 'basic'·'ha'·'hybrid'·'serverless' 캔버스 스크린샷 (`toHaveScreenshot`, 기준선)
+
+- [ ] **Step 1:** spec 작성 → `npx playwright test baseline-v1 visual --update-snapshots`
+- [ ] **Step 2:** 다시 실행해서 통과 확인 (`npx playwright test baseline-v1 visual` → PASS)
+- 52-2에서 판정이 바뀌면 `baseline-v1`은 "v1과 무엇이 달라졌나" 비교용으로만 쓰고 지운다
+
+### Task 0-3: 디자인 갤러리
+
+**Files:**
+- Create: `dev/gallery.html` — index.html과 같은 스크립트 순서로 앱 js를 불러와, 한 페이지에 늘어놓는다: 서비스 박스 전부(SERVICES 순서), 영역 종류 전부, 선 종류 전부(`edgeInfo`의 kind별), 판정 표시(오류·경고·제안), 시뮬레이션 상태색, 역할 이름표
+- 사용자 실행 파일이 아님 (README 개발자용에 한 줄)
+
+- [ ] **Step 1:** 갤러리 작성 → 브라우저 패널 탭으로 열어 콘솔 오류 0 확인
+- [ ] **Step 2:** `/ship` (2.0.0) → 사용자 확인 → 커밋·PR (승인)
+
+---
+
+## 52-1 사실 계산기
+
+**Files:**
+- Create: `js/rules/facts.js` (`// @ts-check`, index.html에서 `js/rules/network.js` 바로 뒤)
+- Create: `tests/facts.spec.js`
+- Modify: `index.html`, `dev/gallery.html` (스크립트 한 줄), GUIDE.md 2장(파일 구조)
+
+**Interfaces (Produces):**
+```js
+/** @typedef {'public'|'private'|'isolated'} SubnetReach  // IGW 경로 / NAT 경로 / 둘 다 없음 */
+/** @typedef {{
+ *   subnetReach: Map<string, SubnetReach>,   // 서브넷 영역 id → 바깥과 닿는 정도
+ *   internetIn: Set<string>,                 // 인터넷(사용자)에서 요청이 닿는 박스 id
+ *   internetOut: Set<string>,                // 스스로 인터넷으로 나갈 수 있는 박스 id
+ *   reach: (fromId: string, toId: string) => boolean,   // 요청이 from에서 to로 가는가
+ *   path: (fromId: string, toId: string) => string[] | null,   // 그 경로의 연결선 id 목록 (흐름 점용)
+ *   down: Set<string>,                       // 이 계산에서 꺼진 박스 id
+ * }} Facts */
+function computeFacts(s = state, down = new Set()) { /* Facts */ }
+function factsWithoutAz(azId, s = state) { /* Facts — 그 AZ 안 박스를 down에 넣고 다시 계산 */ }
+function factsDiff(s = state) { /* {rule, v1, facts}[] — 52-1 비교용, 52-2에서 삭제 */ }
+```
+- **Consumes:** `buildContext(true, s)`, `edgeInfoIn(ed, s)`, `azOf`, `zoneOf` (js/rules/context.js), `SUBNET_TYPES`, `APP_TYPES`, `USER_TYPES`
+- 탐색은 연결선을 따라 가되 박스 위치가 막으면 끊는다: 퍼블릭이 아닌 서브넷의 박스는 인터넷 쪽(IGW)과 직접 닿지 않음, NAT는 나가는 방향만, Route 53·WAF는 길이 아님(`requestReach`와 같음), 방문 집합으로 고리에서 멈춤
+
+### Task 1-1: 서브넷 바깥 연결 (`subnetReach`)
+
+- [ ] **Step 1: 실패하는 테스트** (`tests/facts.spec.js`)
+  - `'정상 구성: 퍼블릭은 public, NAT 있는 AZ의 프라이빗은 private, DB 서브넷은 isolated'` — `buildValidArch` 후 `computeFacts()`의 `subnetReach` 값 확인
+  - `'IGW가 없으면 퍼블릭 서브넷도 isolated'`
+  - `'NAT가 IGW와 이어지지 않으면 프라이빗 서브넷은 isolated'` (NAT-04와 같은 뜻)
+- [ ] **Step 2:** `npx playwright test facts` → FAIL (`computeFacts is not defined`)
+- [ ] **Step 3:** `computeFacts`의 `subnetReach` 부분 구현
+- [ ] **Step 4:** `npx playwright test facts` → PASS
+
+### Task 1-2: 인터넷에서 닿음 / 밖으로 나감 (`internetIn`·`internetOut`)
+
+- [ ] **Step 1: 실패하는 테스트**
+  - `'정상 구성: LB는 internetIn, EC2·RDS는 아님'`
+  - `'EC2를 IGW와 직접 이으면 퍼블릭 서브넷일 때만 internetIn'` (판정 8·9 뜻)
+  - `'프라이빗 EC2는 NAT 경로가 있을 때만 internetOut'`
+  - `'반쯤 그린 구성(VPC 없음, 선 없는 박스)에서 예외 없이 빈 결과'` (Review Focus 2)
+  - `'선이 고리 모양이어도 계산이 끝난다'` (Review Focus 3)
+- [ ] **Step 2:** FAIL 확인 → **Step 3:** 구현 → **Step 4:** PASS 확인
+
+### Task 1-3: 요청 경로 (`reach`·`path`)와 AZ 장애 (`factsWithoutAz`)
+
+- [ ] **Step 1: 실패하는 테스트**
+  - `'정상 구성: 사용자 → RDS reach가 true, path는 IGW·LB·EC2를 거친다'`
+  - `'예시 hybrid: EC2 → 온프레미스 DB reach가 true (VGW·VPN 거쳐)'` (Review Focus 4)
+  - `'예시 serverless: 사용자 → DynamoDB reach가 true (VPC 밖)'` (Review Focus 4)
+  - `'예시 ha: AZ A를 꺼도 사용자 → RDS Standby 경로가 산다'`
+  - `'예시 basic: EC2가 한 AZ뿐이면 그 AZ를 끄면 사용자 → DB 경로가 끊긴다'`
+- [ ] **Step 2:** FAIL 확인 → **Step 3:** 구현 → **Step 4:** PASS 확인
+
+### Task 1-4: 기존 판정과 나란히 비교 (`factsDiff`)
+
+- [ ] **Step 1:** `factsDiff` 구현 — 분류표에서 **사실**로 분류된 판정마다 "v1 판정이 걸렸나 / 사실로 보면 걸려야 하나"를 비교
+- [ ] **Step 2:** `tests/facts.spec.js`에 `'모든 예시에서 factsDiff 결과를 파일로 남긴다'` — 결과를 `test-results/facts-diff.json`에 쓰기 (테스트는 항상 통과, 기록용)
+- [ ] **Step 3:** 차이 목록을 이 문서 [52-1 차이 목록]에 옮기고, 항목마다 "엔진이 맞음 / v1이 맞음(엔진 고침)"을 표시 → 사용자 승인
+- [ ] **Step 4:** `/ship` (2.1.0) → 사용자 보고(화면 변화 없음: 결과만) → 커밋·PR (승인)
+
+---
+
+## 52-2 이후 (시작할 때 세부 작업 추가)
+
+- **52-2 판정 이전:** 분류표의 "사실" 판정을 `computeFacts` 위로 다시 작성(`js/rules/validation.js`), "생각" 항목은 새 배열 `THINK_RULES`(질문 + 장단점 한 줄 + 문서 링크), "삭제" 제거. 결과 문구 "정상" → "필수 조건 충족". 판정 26 "요청 방향" 삭제(생각해 볼 점으로). EC2 역할·LB 종류는 짐작값을 처음에 채워 두고 판정은 정한 값 기준(설명 패널에서 바꿈). 모든 판정·제안 문구를 핵심만 규칙으로 다시 씀. `regression.spec.js` 스냅샷 새로 만듦. 2.2.0
+- **52-3 흐름·장애·채점:** 흐름 점이 `path()`를 따라감, 장애 넣기 = `computeFacts(s, down)`, 병목 = 경로에서 예비가 없는 박스. 미션·문제 채점을 사실 기준으로. 2.3.0
+- **52-4 숫자 정리:** `simulateTraffic`의 숫자 부분·`js/rules/cost.js` 금액·크기 설정 제거. 비용 요인 표시. 저장 형식 `SAVE_VERSION` 2 + `migrateSaved`에서 없앤 칸 무시. 2.4.0
+- **52-5 디자인:** 시안(2026-12-03, AWS 다이어그램 스타일)을 실제로: 서비스 = 테두리 없는 아이콘 + 아래 이름·*역할*, 서브넷 채움·그룹 아이콘 태그, AZ 제목 가운데, 얇은 어두운 선, 박스 크기 = 아이콘(선이 닿게), AWS Cloud 틀. 빠진 아이콘(Lambda·API Gateway·SQS·SNS·MGN·DMS·VGW·고객 게이트웨이·AWS Cloud·Region) 확인 → `scripts/setup-icons.js`. 좌표 의존 테스트를 도구 함수로 정리. 2.5.0
+
+
+## 분류표 (52-0 Task 0-1에서 채움)
+
+| 판정·제안 | 분류 | 사실 계산기로 바꾼 뜻 | 메모 |
+|---|---|---|---|
+| (작성 전) | | | |
+
+
+## 52-1 차이 목록 (52-1 Task 1-4에서 채움)
+
+| 예시 | 판정 | v1 | 사실 | 맞는 쪽 |
+|---|---|---|---|---|
+| (작성 전) | | | | |
+
+
+## 진행 상태
+
+| 단계 | 상태 | 브랜치·PR |
+|---|---|---|
+| 52-0 준비 | 시작 전 | |
+| 52-1 사실 계산기 | 시작 전 | |
+| 52-2 판정 이전 | 시작 전 | |
+| 52-3 흐름·장애·채점 | 시작 전 | |
+| 52-4 숫자 정리 | 시작 전 | |
+| 52-5 디자인 | 시작 전 | |
