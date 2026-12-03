@@ -5,10 +5,12 @@
 const STORAGE_KEY = 'aws-3tier-simulator:v1';
 const SAVE_VERSION = 1;   // 저장 형식 번호 (형식을 바꿀 때만 올리고 migrateSaved에 고치는 단계를 더한다)
 let lastSaved = null;
+const IS_GALLERY = location.hash === '#gallery';   // 개발용 갤러리: 사용자 작업을 덮어쓰지 않게 저장하지 않는다
 let savedScroll = null;   // 불러온 스크롤 위치 (시작 시 한 번 적용)
 let removedAsgBoxes = 0;  // 불러올 때 지운 예전 Auto Scaling 박스 수 (시작 시 안내)
 
 function saveState() {
+  if (IS_GALLERY) return;
   const scroll = { x: $wrap.scrollLeft, y: $wrap.scrollTop };   // 보고 있던 캔버스 시점
   const data = JSON.stringify({ version: SAVE_VERSION, idSeq, zoom, scroll, state });
   if (data === lastSaved) return;

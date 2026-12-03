@@ -181,9 +181,12 @@ aws-3tier-simulator/
 ├─ scripts/setup-icons.js     AWS 아이콘 패키지에서 필요한 아이콘을 icons/로 복사 (npm run icons, 개발 도구)
 ├─ icons/                     AWS 공식 아이콘 (커밋하지 않음. 없으면 글자 박스)
 ├─ criteria/                  판정 근거 조사 (README.md 기준표·양식, entry·server·data·ops·container.md 묶음별 조사, flow.md 흐름 단계 해설 근거, PROGRESS.md 진행표). 앱에는 넣지 않음
+├─ dev/                       개발용 디자인 갤러리 (gallery.html → index.html#gallery, gallery.js가 장면을 만듦. 저장하지 않음)
 ├─ tests/                     자동 테스트 (helpers.js, placement/edges/validation/simulation/mission/problem.spec.js)
 │   ├─ regression.spec.js     리팩터링 기준선: 여러 구성의 판정·제안·잘한 점·시뮬레이션 결과를 스냅샷과 비교
-│   └─ regression.spec.js-snapshots/  기준선 스냅샷 (판정을 일부러 바꿀 때만 다시 저장)
+│   ├─ regression.spec.js-snapshots/  기준선 스냅샷 (판정을 일부러 바꿀 때만 다시 저장)
+│   ├─ baseline-v1.spec.js    v1 판정 기준선 (52-2 비교 뒤 지움)
+│   └─ visual.spec.js         캔버스 화면 기준선 (icons/ 없으면 건너뜀)
 ├─ css/
 │   └─ style.css              전체 스타일
 ├─ js/

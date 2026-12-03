@@ -1,0 +1,107 @@
+{
+  "status": "ok",
+  "issues": [],
+  "praises": [
+    {
+      "rule": "V1",
+      "text": "인터넷 요청이 IGW를 지나 Load Balancer라는 한 입구로만 들어와요. 서버는 인터넷에 직접 드러나지 않아요."
+    },
+    {
+      "rule": "V4",
+      "text": "DB를 DB 서브넷에 두고 인터넷과 바로 이어지지 않게 했어요. 데이터를 가장 안쪽에서 보호해요."
+    },
+    {
+      "rule": "V6",
+      "text": "NAT를 퍼블릭 서브넷에 두었어요. 앱 서버는 숨긴 채로 업데이트처럼 밖으로 나가는 연결만 할 수 있어요."
+    },
+    {
+      "rule": "V7",
+      "text": "앱 서버와 DB(RDS·Standby)를 두 AZ에 나눠 두었어요. 한 AZ에 장애가 나도 서비스가 이어져요."
+    },
+    {
+      "rule": "S11",
+      "text": "Load Balancer 하나가 여러 AZ의 앱 서버에 요청을 나눠요. 한 AZ에 장애가 나도 나머지 AZ로 이어가요."
+    }
+  ],
+  "sug": [
+    {
+      "rule": "S1",
+      "nodes": [
+        "ec2#2",
+        "rds#0",
+        "ec2#3"
+      ],
+      "reason": "앱 서버가 RDS를 직접 조회하고 있어요. 같은 데이터를 반복해서 읽으면 DB 부담이 커지고 응답이 느려져요.",
+      "action": "ElastiCache를 DB 서브넷에 두고 앱 서버(EC2·컨테이너)와 연결해 자주 쓰는 데이터를 캐싱하세요."
+    },
+    {
+      "rule": "S2",
+      "nodes": [
+        "pc#0"
+      ],
+      "reason": "사용자 요청이 CDN 없이 바로 서버로 가요. 이미지·정적 파일까지 매번 서버가 처리해요.",
+      "action": "사용자와 IGW 사이에 CloudFront를 두세요. (사용자 — CloudFront — IGW)"
+    },
+    {
+      "rule": "S4",
+      "nodes": [
+        "ec2#0",
+        "ec2#1",
+        "ec2#2",
+        "ec2#3"
+      ],
+      "reason": "EC2 수가 고정되어 있어요. 사용자가 몰리면 느려지고, 한가할 땐 남는 서버 비용이 들어요.",
+      "action": "[영역]의 Auto Scaling 그룹을 두 AZ의 프라이빗 서브넷에 걸쳐 놓고, 그 안에 EC2를 두세요."
+    },
+    {
+      "rule": "S5",
+      "nodes": [],
+      "reason": "서버 상태나 누가 무엇을 바꿨는지 볼 수단이 없어요. 문제가 생겨도 원인을 찾기 어려워요.",
+      "action": "CloudWatch(상태 모니터링·알림), CloudTrail(작업 기록)을 VPC 밖에 추가하세요."
+    },
+    {
+      "rule": "S8",
+      "nodes": [
+        "pc#0"
+      ],
+      "reason": "사용자가 도메인 이름(example.com) 없이 들어오고 있어요. 서비스 주소가 바뀌거나 한 곳에 문제가 생기면 사용자가 접속하지 못해요.",
+      "action": "Route 53을 VPC 밖에 두고 사용자와 연결하세요. (사용자 — Route 53)"
+    },
+    {
+      "rule": "S9",
+      "nodes": [
+        "lb#0"
+      ],
+      "reason": "인터넷에서 들어오는 요청을 검사하지 않고 그대로 받아요. SQL 인젝션 같은 흔한 공격이 서버까지 닿을 수 있어요.",
+      "action": "WAF를 VPC 밖에 두고 CloudFront·Load Balancer·API Gateway(REST API)와 연결하세요."
+    },
+    {
+      "rule": "S12",
+      "nodes": [
+        "nat#0"
+      ],
+      "reason": "가용 영역 B의 서버는 다른 AZ의 NAT를 같이 써요. 그 NAT가 있는 AZ에 장애가 나면 인터넷으로 나갈 수 없어요.",
+      "action": "가용 영역 B의 퍼블릭 서브넷에도 NAT를 두세요."
+    },
+    {
+      "rule": "S15",
+      "nodes": [
+        "ec2#0",
+        "ec2#1",
+        "ec2#2",
+        "ec2#3"
+      ],
+      "reason": "Session Manager와 이어지지 않은 EC2가 있어요. 서버에 들어가려면 SSH 포트를 열고 키를 관리해야 해요.",
+      "action": "Session Manager를 VPC 밖에 두고 EC2와 연결하세요. (프라이빗 서브넷이면 NAT나 VPC Endpoints도 필요해요)"
+    },
+    {
+      "rule": "S25",
+      "nodes": [
+        "ec2#0",
+        "ec2#1"
+      ],
+      "reason": "웹 서버가 퍼블릭 서브넷에 있어요. Load Balancer가 요청을 넘겨주므로 공개 IP가 필요 없어요.",
+      "action": "웹 서버를 프라이빗 서브넷으로 옮기세요. (요청은 그대로 Load Balancer가 받아 넘겨줘요)"
+    }
+  ]
+}

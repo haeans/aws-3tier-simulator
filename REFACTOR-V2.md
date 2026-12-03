@@ -82,9 +82,9 @@
 - Create: `criteria/network.md` — 사실 계산기 규칙과 근거 (AWS VPC 공식 문서): 퍼블릭 서브넷 = IGW 경로, 프라이빗 → NAT 경로, 라우팅은 가장 긴 접두사 우선, 보안 그룹은 응답 자동 허용(stateful), NACL은 다루지 않음(기본 NACL 전부 허용), 게이트웨이 엔드포인트(S3·DynamoDB)는 라우팅 경로, 인터페이스 엔드포인트는 서브넷 안 ENI
 - Modify: `REFACTOR-V2.md` — 아래 [분류표]를 채운다
 
-- [ ] **Step 1:** AWS 공식 문서 조사 (WebSearch·WebFetch, 기존 승인 범위). 항목마다 근거 ID(`NET-01`…)·URL·확인 날짜
-- [ ] **Step 2:** 판정 1~27·P1, 제안 1~26을 하나씩 읽고 분류: **사실**(사실 계산기로 옮김) / **생각**(생각해 볼 점) / **삭제**(X등급·숫자 기반)
-- [ ] **Step 3:** 사용자 승인 (AskUserQuestion: 애매한 항목만 추천안과 함께)
+- [x] **Step 1:** AWS 공식 문서 조사 (WebSearch·WebFetch, 기존 승인 범위). 항목마다 근거 ID(`NET-01`…)·URL·확인 날짜
+- [x] **Step 2:** 판정 1~27·P1, 제안 1~26을 하나씩 읽고 분류: **사실**(사실 계산기로 옮김) / **생각**(생각해 볼 점) / **삭제**(X등급·숫자 기반)
+- [x] **Step 3:** 사용자 승인 (AskUserQuestion: 애매한 항목만 추천안과 함께)
 
 ### Task 0-2: 기준선 고정
 
@@ -92,18 +92,18 @@
 - Create: `tests/baseline-v1.spec.js` — 모든 예시(`EXAMPLES`의 key 전부, 'fix'는 고정 seed 3개)에 대해 `{status, issues, praises, sug}`를 JSON 스냅샷으로 저장
 - Create: `tests/visual.spec.js` — 예시 'basic'·'ha'·'hybrid'·'serverless' 캔버스 스크린샷 (`toHaveScreenshot`, 기준선)
 
-- [ ] **Step 1:** spec 작성 → `npx playwright test baseline-v1 visual --update-snapshots`
-- [ ] **Step 2:** 다시 실행해서 통과 확인 (`npx playwright test baseline-v1 visual` → PASS)
+- [x] **Step 1:** spec 작성 → `npx playwright test baseline-v1 visual --update-snapshots`
+- [x] **Step 2:** 다시 실행해서 통과 확인 (`npx playwright test baseline-v1 visual` → PASS)
 - 52-2에서 판정이 바뀌면 `baseline-v1`은 "v1과 무엇이 달라졌나" 비교용으로만 쓰고 지운다
 
 ### Task 0-3: 디자인 갤러리
 
 **Files:**
-- Create: `dev/gallery.html` — index.html과 같은 스크립트 순서로 앱 js를 불러와, 한 페이지에 늘어놓는다: 서비스 박스 전부(SERVICES 순서), 영역 종류 전부, 선 종류 전부(`edgeInfo`의 kind별), 판정 표시(오류·경고·제안), 시뮬레이션 상태색, 역할 이름표
+- Create: `dev/gallery.html`(index.html#gallery로 이동) + `dev/gallery.js`(그 주소에서만 main.js가 불러옴, 저장 안 함) — index.html과 같은 스크립트 순서로 앱 js를 불러와, 한 페이지에 늘어놓는다: 서비스 박스 전부(SERVICES 순서), 영역 종류 전부, 선 종류 전부(`edgeInfo`의 kind별), 판정 표시(오류·경고·제안), 시뮬레이션 상태색, 역할 이름표
 - 사용자 실행 파일이 아님 (README 개발자용에 한 줄)
 
-- [ ] **Step 1:** 갤러리 작성 → 브라우저 패널 탭으로 열어 콘솔 오류 0 확인
-- [ ] **Step 2:** `/ship` (2.0.0) → 사용자 확인 → 커밋·PR (승인)
+- [x] **Step 1:** 갤러리 작성 → 브라우저 패널 탭으로 열어 콘솔 오류 0 확인
+- [x] **Step 2:** `/ship` (2.0.0) → 사용자 확인 → 커밋·PR (승인)
 
 ---
 
@@ -181,9 +181,71 @@ function factsDiff(s = state) { /* {rule, v1, facts}[] — 52-1 비교용, 52-2�
 
 ## 분류표 (52-0 Task 0-1에서 채움)
 
-| 판정·제안 | 분류 | 사실 계산기로 바꾼 뜻 | 메모 |
+사실 = 사실 계산기로 옮김 / 구조 = 박스·짝·개수 규칙 그대로(계산기 불필요) / 생각 = 생각해 볼 점 / 삭제. 2026-12-03 사용자 승인 (애매한 4개는 추천안).
+
+**판정**
+
+| 판정 | 분류 | 사실 계산기로 바꾼 뜻 | 메모 |
 |---|---|---|---|
-| (작성 전) | | | |
+| 1 진입 경로 | 사실 | 사용자 → 입구(LB·서버리스 입구)가 `reach` | NET-01·12 |
+| 2 계층 배치 | 사실 | 서버·LB의 `subnetReach`, LB가 쓰는 AZ마다 서브넷 | |
+| 3 흐름 연결 | 사실 | 입구 → 앱 서버 `reach` | |
+| 4 DB 보호 | 사실 | DB가 `internetIn`에 없음 | |
+| 5 앱-DB 연결 | 사실 | 앱 → DB `reach` (VGW 너머 IDC DB 포함) | |
+| 6 외부 통신 | 사실 | 프라이빗 EC2가 `internetOut` | 제안 19·20을 여기로 합침 |
+| 7 고가용성 | 사실 | `factsWithoutAz`로 AZ 하나 꺼져도 사용자 → DB 경로 | |
+| 8 서버 경로 | 사실 | 서버가 IGW로 바로 나감 = 퍼블릭 아닌데 IGW 연결 | NET-02 |
+| 9 서버 노출 | 사실 | 서버가 `internetIn`에 있음 (경고) | |
+| 10 NAT 방향 | 사실 | NAT로 들어오는 요청은 닿지 않음 | NET-05 |
+| 11 서버 위치 | 사실 | EC2의 `subnetReach` = public (경고) | |
+| 12 DB 위치 | 사실 | DB의 `subnetReach` = public (경고) | |
+| 13 Standby 접속 | 구조 | 그대로 | |
+| 14 Replica 원본 | 구조 | 그대로 | |
+| 15 DB 서브넷 AZ | 구조 | 그대로 (개수) | |
+| 16 Session Manager 경로 | 사실 | EC2가 `internetOut` 또는 SSM 엔드포인트 `reach` | 경고 → 오류 (승인) |
+| 17 컨테이너 위치 | 사실 | `subnetReach` = public (경고) | |
+| 18 컨테이너 이미지 경로 | 사실 | 컨테이너가 `internetOut` 또는 ECR 엔드포인트 `reach` | 경고 → 오류 (승인) |
+| 19 EKS 서브넷 AZ | 구조 | 그대로 (개수) | |
+| 20 IDC 연결 경로 | 사실 | IDC ↔ VPC는 CGW–VPN/DX–VGW로만 `reach` | |
+| 21 VPN·DX 연결 | 구조 | 그대로 (필수 짝) | |
+| 22 마이그레이션 원본·대상 | 구조 | 그대로 | |
+| 23 DMS 서브넷 AZ | 구조 | 그대로 (개수) | |
+| 24 Lambda 연결 | 사실 | API GW → Lambda → DB `reach` (VPC 밖 Lambda는 RDS에 닿지 않음) | |
+| 25 점프 서버 위치 | 사실 | 점프 서버가 `internetIn`에 있음 | |
+| 26 요청 방향 | 삭제 → 생각 | | 결정 8 |
+| 27 내부 Load Balancer | 사실 | 내부 LB가 `internetIn`에 없음 | NET-12 |
+| P1 온프레미스 흐름 | 사실 | 사용자 → IDC 서버 → IDC DB `reach` | |
+
+**제안**
+
+| 제안 | 분류 | 사실 계산기로 바꾼 뜻 | 메모 |
+|---|---|---|---|
+| 1 DB 캐싱 | 생각 | | 성능 |
+| 2 CDN | 생각 | | 성능·비용 |
+| 3 S3·DynamoDB 전용 통로 | 생각 | | NAT로도 닿음. 비용·보안 |
+| 4 자동 확장 | 생각 | | |
+| 5 모니터링·감사 | 생각 | | |
+| 6 Bastion 서버 | 생각 | | |
+| 7 불필요한 연결 | 사실 | 어떤 경로에도 쓰이지 않는 선 | 제거 알림 유지 (승인) |
+| 8 도메인(DNS) | 생각 | | |
+| 9 웹 방화벽 | 생각 | | |
+| 10 WAF를 사이에 둔 연결 | 사실 | CloudFront가 경로 밖 | 제거 알림 유지 (승인) |
+| 11 LB 하나로 | 생각 | | |
+| 12 NAT를 AZ마다 | 생각 | `factsWithoutAz`로 나가는 길 끊김을 장애 탭에 표시 | 생각 + 장애 탭 (승인) |
+| 13 잘못된 WAF 연결 | 사실 | WAF가 입구(CloudFront·LB·API GW)에 붙지 않음 | WAF-02 A |
+| 14 DB 서브넷 분리 | 생각 | | |
+| 15 Session Manager로 관리 | 생각 | | |
+| 16 Fargate 짝 | 생각 | | |
+| 17 LB용 퍼블릭 서브넷 | 사실 | 인터넷용 LB가 프라이빗 서브넷이면 `internetIn`에 없음 | 판정 1 오류로 합침 (승인) |
+| 18 ElastiCache 다른 AZ | 생각 | | |
+| 19 서버 통신 경로 | 사실 | 판정 6으로 합침 | |
+| 20 NAT에서 IGW로 | 사실 | 판정 6으로 합침 (IGW 없는 NAT = `internetOut` 아님) | |
+| 21 IDC 연결 이중화 | 생각 | | |
+| 22 MGN 스테이징 서브넷 | 생각 | | |
+| 23 Lambda 여러 AZ | 생각 | | |
+| 24 RDS Proxy | 생각 | | |
+| 25 웹 서버 위치 | 생각 | | |
+| 26 내부 Load Balancer | 생각 | | |
 
 
 ## 52-1 차이 목록 (52-1 Task 1-4에서 채움)
@@ -197,7 +259,7 @@ function factsDiff(s = state) { /* {rule, v1, facts}[] — 52-1 비교용, 52-2�
 
 | 단계 | 상태 | 브랜치·PR |
 |---|---|---|
-| 52-0 준비 | 시작 전 | |
+| 52-0 준비 | 끝 (2.0.0) | refactor/52-v2 |
 | 52-1 사실 계산기 | 시작 전 | |
 | 52-2 판정 이전 | 시작 전 | |
 | 52-3 흐름·장애·채점 | 시작 전 | |

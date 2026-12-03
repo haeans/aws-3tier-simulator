@@ -1,0 +1,28 @@
+{
+  "status": "ok",
+  "issues": [],
+  "praises": [
+    {
+      "rule": "V4",
+      "text": "DB를 DB 서브넷에 두고 인터넷과 바로 이어지지 않게 했어요. 데이터를 가장 안쪽에서 보호해요."
+    }
+  ],
+  "sug": [
+    {
+      "rule": "S2",
+      "nodes": [
+        "pc#0"
+      ],
+      "reason": "사용자 요청이 CDN 없이 바로 서버로 가요. 이미지·정적 파일까지 매번 서버가 처리해요.",
+      "action": "사용자와 API Gateway 사이에 CloudFront를 두세요. (사용자 — CloudFront — API Gateway)"
+    },
+    {
+      "rule": "S9",
+      "nodes": [
+        "apigw#0"
+      ],
+      "reason": "인터넷에서 들어오는 요청을 검사하지 않고 그대로 받아요. SQL 인젝션 같은 흔한 공격이 서버까지 닿을 수 있어요.",
+      "action": "WAF를 VPC 밖에 두고 CloudFront·Load Balancer·API Gateway(REST API)와 연결하세요."
+    }
+  ]
+}

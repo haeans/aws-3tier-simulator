@@ -25,6 +25,8 @@
 | network | 라우팅 테이블·보안 그룹 |
 | compare | 구성 두 개 비교 |
 | regression | 기준선 스냅샷 |
+| baseline-v1 | v1 판정 기준선 (52-2 비교 뒤 지움) |
+| visual | 캔버스 화면 기준선 (icons/ 없으면 건너뜀) |
 
 ## 함정
 
