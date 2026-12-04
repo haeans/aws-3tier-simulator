@@ -192,7 +192,7 @@ const MISSIONS = [
       missionSugGoal(4, 'Auto Scaling 그룹으로 서버 수를 자동으로 조절하기'),
       missionSugGoal(12, 'NAT를 가용 영역마다 두기'),
       missionSugGoal(18, 'ElastiCache를 다른 가용 영역에도 두기'),
-      { text: ctx => '제안이 하나도 남지 않게 하기' + missionLeft(ctx.verdict().suggestions.length),
+      { text: ctx => '제안·생각해 볼 점이 하나도 남지 않게 하기' + missionLeft(ctx.verdict().suggestions.length),
         hint: ctx => missionSugHint(ctx, 0), check: ctx => !ctx.verdict().suggestions.length },
       MISSION_KEEP_OK,
     ],

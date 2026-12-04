@@ -50,7 +50,7 @@ test('완전 서버리스(사용자 → API Gateway → Lambda → DynamoDB)는 
   expect(v.praises).toEqual([]);
   expect(v.sugs).toEqual([2, 9]);                                                      // CDN·웹 방화벽
   expect(v.actions[0]).toContain('사용자 — CloudFront — API Gateway');
-  expect(v.actions[1]).toContain('API Gateway(REST API)');
+  expect(v.actions[1]).toContain('API Gateway');
 });
 
 test('앱만 서버리스(Lambda가 두 AZ의 프라이빗 서브넷 → RDS Proxy → RDS)는 정상. RDS에 바로 이으면 RDS Proxy 제안, 한 AZ면 여러 AZ 제안', async ({ page }) => {
@@ -173,7 +173,7 @@ test('WAF: API Gateway에 붙인 WAF는 공격 요청을 막고, CloudFront와 A
   });
   const v = await verdictOf(page);
   expect(v.sugs).toContain(13);
-  expect(v.actions.find(a => a.includes('따로'))).toContain('CloudFront용 WAF와 API Gateway용 WAF를 따로 두세요');
+  expect(v.actions.find(a => a.includes('따로'))).toContain('CloudFront용 WAF와 API Gateway용 WAF를 따로 둬요');
 });
 
 test('비용: RDS Proxy는 이어진 DB vCPU(2개) × $0.018/시간, Lambda·API Gateway는 사용량 요금(별도)', async ({ page }) => {

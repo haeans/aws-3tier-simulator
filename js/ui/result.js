@@ -487,7 +487,10 @@ function renderResult() {
   const counts = [];
   if (validation.issues.length) counts.push(`오류 ${errors}개 · 경고 ${warns}개`);
   if (validation.praises.length) counts.push(`잘한 점 ${validation.praises.length}개`);
-  if (validation.suggestions.length) counts.push(`제안 ${validation.suggestions.length}개`);
+  const removes = validation.suggestions.filter(s => s.rule.kind === 'remove');
+  const thinks = validation.suggestions.filter(s => s.rule.kind === 'think');
+  if (removes.length) counts.push(`제안 ${removes.length}개`);
+  if (thinks.length) counts.push(`생각해 볼 점 ${thinks.length}개`);
   head.insertAdjacentHTML('beforeend',
     `<span class="status ${validation.status}">${st.label}</span>` +
     `<span class="msg">${st.desc}${counts.length ? ` (${counts.join(' · ')})` : ''}</span>`);
@@ -573,30 +576,19 @@ function renderResult() {
     $result.appendChild(list);
   }
 
-  // 잘한 점 (문제 다음, 제안 앞): 좋은 구성이 실제로 있는 규칙만
-  if (validation.praises.length) {
+  const section = (label, items, toLi) => {
+    if (!items.length) return;
     const title = document.createElement('div');
     title.className = 'suggest-title';
-    title.textContent = '잘한 점';
+    title.textContent = label;
     $result.appendChild(title);
     const list = document.createElement('ul');
     list.className = 'issues';
-    validation.praises.forEach(p => list.appendChild(makeItem('good', '✓ 잘함',
-      p.rule.message || p.rule.title, p.text, '', p.nodeIds, p.rule)));
+    items.forEach(x => list.appendChild(toLi(x)));
     $result.appendChild(list);
-  }
-
-  // 개선·제거 제안 (판정과 별개)
-  if (validation.suggestions.length) {
-    const title = document.createElement('div');
-    title.className = 'suggest-title';
-    title.textContent = '더 나은 설계를 위한 제안';
-    $result.appendChild(title);
-    const list = document.createElement('ul');
-    list.className = 'issues';
-    validation.suggestions.forEach(s => list.appendChild(makeItem(s.rule.kind, s.rule.kind === 'improve' ? '개선' : '제거',
-      `제안 ${s.rule.id}. ${s.rule.title}`, s.reason, s.action, s.nodeIds, s.rule)));
-    $result.appendChild(list);
-  }
+  };
+  section('지울 연결', removes, s => makeItem('remove', '제거', `제안 ${s.rule.id}. ${s.rule.title}`, s.reason, s.action, s.nodeIds, s.rule));
+  section('생각해 볼 점', thinks, s => makeItem('think', '생각', s.rule.title, s.reason, s.action, s.nodeIds, s.rule));
+  section('잘한 점', validation.praises, p => makeItem('good', '✓ 잘함', p.rule.message || p.rule.title, p.text, '', p.nodeIds, p.rule));
 }
 

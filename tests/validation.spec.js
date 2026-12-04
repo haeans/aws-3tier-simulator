@@ -15,7 +15,7 @@ test('정상 구성은 "필수 조건 충족"으로 판정되고 개선 제안�
   await expect(page.locator('#result .status')).toHaveText('필수 조건 충족');
   const ids = await page.evaluate(() => validation.suggestions.map(s => s.rule.id));
   expect(ids).toEqual([1, 2, 4, 5, 8, 9, 12, 15]);           // DB 캐싱, CDN 사용, 자동 확장(EC2 2대), 모니터링·감사, DNS, 웹 방화벽, NAT를 AZ마다(NAT 1개), Session Manager
-  await expect(page.locator('.issue.improve')).toHaveCount(8);
+  await expect(page.locator('.issue.think')).toHaveCount(8);
 });
 
 test('Route 53·WAF는 놓기만 하면 연결하라고 제안하고, 연결하면 제안이 사라진다', async ({ page }) => {
@@ -26,8 +26,8 @@ test('Route 53·WAF는 놓기만 하면 연결하라고 제안하고, 연결하�
   await expect(page.locator('#result .status')).toHaveText('필수 조건 충족');   // 판정에는 영향 없음
   let ids = await page.evaluate(() => validation.suggestions.map(s => s.rule.id));
   expect(ids).toEqual(expect.arrayContaining([8, 9]));
-  await expect(page.locator('#result')).toContainText('Route 53이 있지만 사용자와 연결되어 있지 않아요');
-  await expect(page.locator('#result')).toContainText('WAF가 있지만 연결되어 있지 않아요');
+  await expect(page.locator('#result')).toContainText('Route 53을 사용자와 이어요');
+  await expect(page.locator('#result')).toContainText('인터넷에서 들어오는 요청을 WAF로 검사할까요?');
   await page.evaluate(() => {
     const T = t => state.nodes.find(n => n.type === t);
     const E = (a, b) => state.edges.push({ id: newId('e'), from: T(a).id, to: T(b).id, fromSide: null, toSide: null, mid: null });
@@ -89,7 +89,7 @@ test('LB — WAF — CloudFront처럼 WAF를 사이에 두면 제거 제안이 �
   await page.click('#btn-validate');
   let ids = await page.evaluate(() => validation.suggestions.map(s => s.rule.id));
   expect(ids).toContain(10);
-  await expect(page.locator('#result')).toContainText('WAF는 길이 아니라서 CloudFront에는 요청이 들어오지 않아요');
+  await expect(page.locator('#result')).toContainText('CloudFront에 요청이 닿지 않아요');
   await expect(page.locator('.issue.remove')).toContainText('사용자 — CloudFront — IGW');
   // CloudFront를 사용자와 IGW 사이에 두면 제안이 사라진다
   await page.evaluate(() => {
@@ -118,7 +118,7 @@ test('잘한 점: 좋은 구성이 실제로 있을 때만 칭찬하고, 문제�
   await expect(page.locator('#result .msg')).toContainText('잘한 점 6개');
   // 순서: 문제 → 잘한 점 → 제안
   const titles = await page.locator('#result .suggest-title').allTextContents();
-  expect(titles).toEqual(['잘한 점', '더 나은 설계를 위한 제안']);
+  expect(titles).toEqual(['생각해 볼 점', '잘한 점']);
   await expect(page.locator('.issue.good .pillar').first()).toBeVisible();   // 근거 태그도 붙음
 
   // WAF·Route 53을 제대로 연결하면 제안 대신 잘한 점으로
@@ -160,7 +160,7 @@ test('불필요한 연결(ElastiCache—RDS)은 제거 제안이 나온다', asy
     render();
   });
   await page.click('#btn-validate');
-  await expect(page.locator('.issue.remove')).toContainText('ElastiCache — RDS 연결');
+  await expect(page.locator('.issue.remove')).toContainText('ElastiCache — RDS:');
 });
 
 test('검증 후 흐름 점이 사용자 쪽에서 DB 쪽으로 움직이고, 구성이 바뀌면 멈춘다', async ({ page }) => {
@@ -304,11 +304,11 @@ test('판정·제안 결과마다 Well-Architected 기준 태그와 근거가 �
 
   await buildValidArch(page);
   await page.click('#btn-validate');
-  const cache = page.locator('.issue.improve').filter({ hasText: 'DB 캐싱' });
+  const cache = page.locator('.issue.think').filter({ hasText: 'DB 캐싱' });
   const tag = cache.locator('a.pillar');
   await expect(tag).toHaveText('성능');
   await expect(tag).toHaveAttribute('href', /performance-efficiency-pillar/);
-  await expect(cache.locator('.basis')).toContainText('메모리 캐시');
+  await expect(cache.locator('.basis')).toContainText('캐시와 DB 값');
 });
 
 test('모든 서비스와 규칙에 AWS 공식 문서 출처가 있다', async ({ page }) => {
@@ -444,6 +444,7 @@ test('NAT-02: NAT가 AZ 하나뿐이면 제안하고 AZ마다 두면 칭찬 / LB
   expect(r.sug).toContain(12);
   expect(r.sug).not.toContain(11);
   await page.evaluate(() => { addNode('nat', 880, 270); });   // AZ B 퍼블릭에도 NAT
+  await connect(page, 'nat', 'igw', 1);
   r = await verdict(page);
   expect(r.sug).not.toContain(12);
   expect(r.praises).toContain('S12');
@@ -451,7 +452,7 @@ test('NAT-02: NAT가 AZ 하나뿐이면 제안하고 AZ마다 두면 칭찬 / LB
   await connect(page, 'lb', 'nat');
   r = await verdict(page);
   expect(r.sug).toContain(7);
-  expect(r.msgs.join(' ')).toContain('Load Balancer — NAT 연결');
+  expect(r.msgs.join(' ')).toContain('Load Balancer — NAT:');
   // AZ B의 EC2는 두 번째 LB로 옮겨 연결 → LB가 AZ마다 하나씩 (22번: LB의 AZ = 연결된 EC2의 AZ)
   await page.evaluate(() => {
     addNode('lb', 780, 510);
@@ -472,7 +473,7 @@ test('WAF-03: 입구(CloudFront·LB)마다 WAF가 있어야 제안이 사라진�
   await connect(page, 'waf', 'lb', 0, 0);                    // WAF는 LB에만
   let r = await verdict(page);
   expect(r.sug).toContain(9);
-  expect(r.msgs.join(' ')).toContain('WAF가 없는 입구가 있어요(CloudFront)');
+  expect(r.msgs.join(' ')).toContain('CloudFront로 들어오는 요청도 검사할까요?');
   await connect(page, 'waf', 'cloudfront', 1, 0);            // CloudFront에도 WAF
   r = await verdict(page);
   expect(r.sug).not.toContain(9);
@@ -486,13 +487,13 @@ test('WAF-01·02: WAF를 EC2에 붙이거나, 입구 하나에 WAF 둘, 한 WAF�
   await connect(page, 'waf', 'ec2', 0, 0);
   let r = await verdict(page);
   expect(r.sug).toContain(13);
-  expect(r.msgs.join(' ')).toContain('WAF — EC2 연결');
+  expect(r.msgs.join(' ')).toContain('WAF — EC2:');
   await buildValidArch(page);
   await page.evaluate(() => { addNode('waf', 120, 440); addNode('waf', 120, 580); });
   await connect(page, 'waf', 'lb', 0, 0);
   await connect(page, 'waf', 'lb', 1, 0);
   r = await verdict(page);
-  expect(r.msgs.join(' ')).toContain('WAF가 2개 연결돼 있어요');
+  expect(r.msgs.join(' ')).toContain('WAF가 2개예요');
   // 요청 경로(사용자 — CloudFront — IGW)에 놓인 CloudFront와 LB에 WAF 하나를 함께 연결
   await buildValidArch(page);
   await page.evaluate(() => { addNode('cloudfront', 120, 160); addNode('waf', 120, 440); });
@@ -503,7 +504,7 @@ test('WAF-01·02: WAF를 EC2에 붙이거나, 입구 하나에 WAF 둘, 한 WAF�
   r = await verdict(page);
   expect(r.sug).toContain(13);
   expect(r.sug).not.toContain(10);                          // 길이 아니라는 제안(10)은 겹쳐 나오지 않음
-  expect(r.msgs.join(' ')).toContain('WAF 하나가 CloudFront와 Load Balancer에 함께 연결돼 있어요');
+  expect(r.msgs.join(' ')).toContain('WAF 하나가 CloudFront와 Load Balancer에 함께 붙어 있어요');
 });
 
 test('CF-01·R53-02: CloudFront—DB, Route 53—EC2는 제거 제안이 나오고, CloudFront가 DB에 이어지면 DB 칭찬이 사라진다', async ({ page }) => {
@@ -514,8 +515,8 @@ test('CF-01·R53-02: CloudFront—DB, Route 53—EC2는 제거 제안이 나오�
   await connect(page, 'route53', 'ec2');
   const r = await verdict(page);
   expect(r.sug).toContain(7);
-  expect(r.msgs.join(' ')).toContain('CloudFront — RDS 연결');
-  expect(r.msgs.join(' ')).toContain('Route 53 — EC2 연결');
+  expect(r.msgs.join(' ')).toContain('CloudFront — RDS:');
+  expect(r.msgs.join(' ')).toContain('Route 53 — EC2:');
   expect(r.praises).not.toContain('V4');
 });
 
@@ -614,8 +615,8 @@ test('DDB-S-01: 프라이빗 EC2가 S3·DynamoDB에 가려면 서비스마다 VP
   await connect(page, 'vpce', 's3');                         // 엔드포인트는 S3에만 이어짐
   let r = await verdict(page);
   expect(r.sug).toContain(3);
-  expect(r.msgs.join(' ')).toContain('EC2가 DynamoDB에 가려면');
-  expect(r.msgs.join(' ')).not.toContain('EC2가 S3·DynamoDB에 가려면');
+  expect(r.msgs.join(' ')).toContain('EC2가 DynamoDB에 NAT를 거쳐');
+  expect(r.msgs.join(' ')).not.toContain('EC2가 S3·DynamoDB에 NAT를 거쳐');
   await connect(page, 'vpce', 'dynamodb');
   r = await verdict(page);
   expect(r.sug).not.toContain(3);
@@ -627,7 +628,7 @@ test('VPCE-02: VPC Endpoints를 IGW·NAT와 잇는 것은 불필요한 연결 �
   await buildValidArch(page);
   await page.evaluate(() => { addNode('vpce', 1200, 110); });   // VPC 안, AZ 밖
   let r = await verdict(page);
-  expect(r.msgs.join(' ')).not.toContain('VPC Endpoints는 IGW·NAT 없이');
+  expect(r.msgs.join(' ')).not.toContain('VPC Endpoints는 IGW·NAT 없이 서비스로');
   await connect(page, 'vpce', 'igw');
   await connect(page, 'vpce', 'nat');
   r = await verdict(page);
@@ -679,7 +680,7 @@ test('CT-02: CloudTrail·CloudWatch가 따로 있으면 연결 제안, 이어지
   await page.evaluate(() => { addNode('cloudtrail', 120, 160); addNode('cloudwatch', 120, 460); });
   let r = await verdict(page);
   expect(r.sug).toContain(5);                                // 둘 다 있어도 이어지지 않음
-  expect(r.msgs.join(' ')).toContain('CloudTrail과 CloudWatch가 따로');
+  expect(r.msgs.join(' ')).toContain('이상한 작업이 있을 때 바로 알림을 받을까요?');
   expect(r.praises).not.toContain('S5');
   await connect(page, 'cloudtrail', 'cloudwatch');
   r = await verdict(page);

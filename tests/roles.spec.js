@@ -103,6 +103,18 @@ test('판정 25: 점프 서버가 프라이빗 서브넷이면 오류', async ({
   expect(v.status).toBe('error');
 });
 
+test('생각해 볼 점 27: Load Balancer와 이어지지 않은 웹 서버는 역할을 묻고, 판정은 그대로', async ({ page }) => {
+  await openApp(page);
+  await buildTiers(page);
+  let v = await verdict(page);
+  expect(v.sug).not.toContain(27);
+  await page.evaluate(() => { state.nodes.filter(n => n.type === 'ec2')[2].role = 'web'; render(); });
+  v = await verdict(page);
+  expect(v.sug).toContain(27);
+  expect(v.msgs.join(' ')).toContain('웹 서버가 맞나요?');
+  expect(v.issues).not.toContain(26);
+});
+
 test('역할이 섞이지 않은 기본 3-Tier는 그대로: 이름표·관리 접속 범례 없음, 판정 25·26·제안 25 없음', async ({ page }) => {
   await openApp(page);
   await page.evaluate(() => loadExample('basic'));

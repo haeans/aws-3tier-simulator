@@ -182,10 +182,3 @@ function natCoverage(ctx) {
   const covered = azs.filter(a => ctx.ofType('nat').some(n => ctx.zoneOf(n) === 'public' && ctx.azOf(n) === a));
   return { azs, covered };
 }
-
-// 사용자에서 출발해 요청이 닿는 박스 id 집합 (Route 53·WAF는 길이 아니므로 거치지 않음)
-// R4: 시뮬레이션의 perfDistances와 같은 탐색이라 그 결과를 쓴다. 모든 서비스를 보는 탐색이므로
-// 제안용 ctx(buildContext(true))에서만 쓴다 (검증 대상만 보는 ctx와는 닿는 범위가 다르다)
-function requestReach(ctx) {
-  return new Set(perfDistances(ctx.s).dist.keys());
-}

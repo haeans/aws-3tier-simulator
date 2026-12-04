@@ -40,7 +40,7 @@
 ### 검증
 - [검증하기]: 정상 / 경고 / 오류 3단계 판정 + 문제 박스 강조 (규칙 19개)
 - 검증 중에는 버튼이 [검증 종료]로 바뀜. 누르면 결과를 지우고 검증 전 화면으로 (구성은 그대로)
-- 개선·제거 제안 (판정과 별개, 규칙 20개)
+- 생각해 볼 점·제거 제안 (판정과 별개, 규칙 24개: 생각 21 + 제거 3)
 - 잘한 점: 좋은 구성이 실제로 있으면 근거 태그와 함께 칭찬 (판정 5개·제안 9개 규칙에 짝지음). 문제 다음, 제안 앞에 표시
 - 판정·제안마다 Well-Architected 기준 태그와 "왜 그런지" 근거, 근거 문서 링크(자세히) 표시
 - 서비스 설명·연결 안내는 AWS 공식 문서 기준 (설명 패널에서 공식 문서 열기)
@@ -204,7 +204,7 @@ aws-3tier-simulator/
 │   │   ├─ placement.js       PLACEMENT_RULES(서비스 위치), NESTING_RULES(영역 중첩)
 │   │   ├─ context.js         판정·제안·시뮬레이션 공용 조회 도구 (buildContext, azOf, asgMembersOf, linkedNodes 등). 구성 s를 인자로 받음 (R3)
 │   │   ├─ validation.js      VALIDATION_RULES(판정 24개, 20·21은 48번 IDC, 22·23은 49번 마이그레이션, 24는 50번 서버리스), 검증 실행 validateArchitecture
-│   │   ├─ suggestions.js     SUGGESTION_RULES(개선·제거 제안 23개)
+│   │   ├─ suggestions.js     SUGGESTION_RULES(kind 'think' 생각해 볼 점 21개 + 'remove' 제거 3개)
 │   │   ├─ simulation.js      성능 시뮬레이션 계산 엔진 simulateTraffic (화면과 분리)
 │   │   ├─ cost.js            월 비용 costOf(구성)·nodeMonthlyCost(박스) (가격표 js/data/cost.js, 근거 criteria/cost.md)
 │   │   ├─ (validation.js에 48번 판정 20·21과 옮기기 전 구성 ONPREM_RULES·isOnpremOnly, 49번 판정 22·23, 50번 판정 24·hasServerlessEntry. suggestions.js에 제안 21~24)
@@ -252,7 +252,7 @@ index.html 아래쪽의 `<script>` 순서대로 읽는다. (data → model → r
   - js/data/references.js: SERVICE_DOCS에 공식 문서 주소 (빠지면 자동 테스트가 알려줌)
 - 배치 위치 규칙: js/rules/placement.js: PLACEMENT_RULES / 서비스의 allowedZone 값
 - 검증 규칙: js/rules/validation.js: VALIDATION_RULES 배열에 항목 추가
-- 개선·제거 제안: js/rules/suggestions.js: SUGGESTION_RULES 배열에 항목 추가
+- 생각해 볼 점·제거 제안: js/rules/suggestions.js: SUGGESTION_RULES 배열에 항목 추가 (think는 reason을 질문으로, basis를 장단점 한 줄로)
 - 미션 추가: js/data/missions.js: MISSIONS 배열에 항목 추가 (목표 조건은 판정 규칙이 보는 것과 같게. 테스트는 tests/mission.spec.js)
 - 문제 추가: js/data/problems.js: PROBLEMS 배열에 항목 추가 (요구 사항 = 역할 목록, 역할 조건은 판정 규칙과 같게, 모범 답안은 정상이고 자기 문제를 통과해야 함. 테스트는 tests/problem.spec.js)
 - 여러 규칙이 함께 쓰는 조회 도구: js/rules/context.js
@@ -348,7 +348,7 @@ index.html 아래쪽의 `<script>` 순서대로 읽는다. (data → model → r
 - 구성(박스 위치·소속·연결)이 바뀌면 이전 검증 결과는 지운다.
 - 검증 버튼은 켜고 끄는 방식이다: 결과가 있으면 [검증 종료], 없으면 [검증하기] (v1.19).
   흐름 일시 멈춤은 만들지 않는다. 사용자가 원한 것은 "검증을 끝내는 것"이다.
-- 개선·제거 제안은 판정(정상/경고/오류)과 별개다. validated: false 서비스도 함께 본다.
+- 생각해 볼 점·제거 제안은 판정(필수 조건 충족/경고/오류)과 별개다. validated: false 서비스도 함께 본다.
 - 잘한 점은 "규칙 통과"가 아니라 "좋은 구성이 실제로 있을 때"만 보여준다 (v1.23). 박스가 없어서 통과한 규칙은 칭찬하지 않는다.
   규칙마다 praise(ctx)를 두고, 그 규칙에 문제가 하나도 없을 때만 부른다. 판정이 오류여도 잘한 부분은 보여준다.
   기본 연결(판정 3 흐름 연결, 5 앱-DB 연결)과 제거 제안(6·7·10)은 칭찬하지 않는다.
@@ -540,7 +540,7 @@ index.html 아래쪽의 `<script>` 순서대로 읽는다. (data → model → r
 - 목표: 판정·제안·시뮬레이션 결과와 화면 동작은 그대로 두고 구조만 정리. 자세한 단계와 이유는 REFACTOR.md
 - 캔버스 상태와 도형 계산은 js/model.js (DOM 없음). 규칙(js/rules/)은 js/ui/의 이름을 쓰지 않는다 (R2)
 - 판정·제안·시뮬레이션·장애 엔진은 구성 s를 인자로 받는다 (기본값은 캔버스 state). 규칙 본문은 ctx 도구(ctx.s, ctx.findNode, ctx.linkedNodes 등)를 쓴다. 13번(전후 비교)의 바탕 (R3)
-- 연결 상대 찾기는 edgeOtherEnd 하나. requestReach는 perfDistances 결과를 쓴다 (제안용 ctx 전용) (R4)
+- 연결 상대 찾기는 edgeOtherEnd 하나. 제안의 "요청이 닿는가"는 사실 계산기(ctx.facts().reach)로 본다 (52-2b)
 - 저장·되돌리기는 js/ui/storage.js, 예전 저장 형식 고치기는 migrateSaved 한 곳. 기본 틀은 js/ui/examples.js (R5)
 - 파일로 저장·열기 (v1.54, 39번): 브라우저 저장소가 한 칸뿐이라 보관·공유용으로 더했다. 파일에는 구성(박스·영역·연결)만 넣고 화면 시점은 넣지 않는다.
   이 도구의 파일(app 표시)만 열고, 사람이 고친 파일일 수 있어 알 수 없는 항목·숫자가 아닌 위치·겹치는 id는 빼고 연다.
