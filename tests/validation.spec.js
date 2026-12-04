@@ -1,6 +1,6 @@
 // 검증·제안·동적 흐름 테스트
 const { test, expect } = require('@playwright/test');
-const { openApp, buildValidArch, dragWorld, connect, verdict, moveNode } = require('./helpers');
+const { mid, openApp, buildValidArch, dragWorld, connect, verdict, moveNode } = require('./helpers');
 
 test('빈 캔버스에서 검증하면 서비스를 먼저 배치하라고 안내한다', async ({ page }) => {
   await openApp(page);
@@ -192,7 +192,7 @@ test('검증 후 흐름 점이 사용자 쪽에서 DB 쪽으로 움직이고, �
   expect(await dotY()).toBeGreaterThan(y1);
   // 박스를 옮기면 검증 결과와 흐름 점이 사라지고, 화살표는 다시 양쪽으로
   const ec2 = await page.evaluate(() => state.nodes.find(n => n.type === 'ec2' && n.x > 700));
-  await dragWorld(page, { x: ec2.x + 50, y: ec2.y + 30 }, { x: ec2.x + 90, y: ec2.y + 30 });
+  await dragWorld(page, mid(ec2), { x: mid(ec2).x + 40, y: mid(ec2).y });
   await expect(page.locator('.flow-dot')).toHaveCount(0);
   await expect(page.locator('#result')).toContainText('구성이 바뀌었어요');
   await expect(page.locator(`.edge[data-id="${rdsEdge.id}"]`)).toHaveAttribute('marker-end', /arrow/);
@@ -265,7 +265,7 @@ test('박스를 클릭하면 설명 패널이 뜨고, 실제 연결 상태(연�
   await buildValidArch(page);
   await page.evaluate(() => select(null));                  // 방금 놓은 박스가 선택된 상태라 먼저 해제
   await expect(page.locator('#info-panel')).toBeHidden();
-  const ec2 = await page.evaluate(() => { const n = state.nodes.find(n => n.type === 'ec2'); return worldToClient(n.x + 50, n.y + 30); });
+  const ec2 = await page.evaluate(() => { const n = state.nodes.find(n => n.type === 'ec2'); return worldToClient(n.x + NODE_W / 2, n.y + NODE_H / 2); });
   await page.mouse.click(ec2.x, ec2.y);
   const panel = page.locator('#info-panel');
   await expect(panel).toBeVisible();

@@ -216,7 +216,7 @@ function factsDiff(s = state) { /* {rule, v1, facts}[] — 52-1 비교용, 52-2�
 - **52-3a 흐름·채점 (2.4.0, 끝):** 흐름 점은 사실 계산기 `link`로 실제로 갈 수 있는 선만. 면접식 문제 채점(entryLb·appDb·appTwoAz·dbStandby·s3Files·ecrPrivate)을 사실 기준으로. 미션은 "선을 그어 보는" 단계 학습이라 선 기준 유지 (직접 정함).
 - **52-3b 장애 탭 (2.5.0, 끝):** js/rules/faults.js(faultResult·faultSinglePoints·faultAzResults) + js/ui/simulate.js 새로. sim-canvas.js·simulateTraffic·장애 시계 삭제, simulation.js는 크기·Auto Scaling 도우미만 (52-4에서 정리). 비교 탭은 "AZ 하나가 멈추면" 칸으로. 직접 정함: 끌 수 있는 박스·병목 후보는 한 AZ(또는 IDC) 안에서 도는 것만 (IGW·LB·Lambda 등 관리형 다중 AZ 서비스는 빼고), 병목 기준은 판정 7과 같음(DB는 모두, 앱 서버는 하나라도). 제안 12는 AZ를 끄면 "밖으로 못 나감"으로 보임.
 - **52-4 숫자 정리:** `simulateTraffic`의 숫자 부분·`js/rules/cost.js` 금액·크기 설정 제거. 비용 요인 표시. 저장 형식 `SAVE_VERSION` 2 + `migrateSaved`에서 없앤 칸 무시. (숫자 시뮬레이션은 52-3b에서 이미 없앰) 2.6.0 — 끝: js/data/cost.js = COST_HOW(요금 방식 한 줄 + 문서), performance.js·simulation.js·settings.spec.js 삭제 (PERF_OFF_PATH는 facts.js의 FACT_OFF_PATH로), 설명 패널 크기 칸·Auto Scaling 입력 칸 삭제 (그룹 영역은 그대로).
-- **52-5 디자인:** 시안(2026-12-03, AWS 다이어그램 스타일)을 실제로: 서비스 = 테두리 없는 아이콘 + 아래 이름·*역할*, 서브넷 채움·그룹 아이콘 태그, AZ 제목 가운데, 얇은 어두운 선, 박스 크기 = 아이콘(선이 닿게), AWS Cloud 틀. 빠진 아이콘(Lambda·API Gateway·SQS·SNS·MGN·DMS·VGW·고객 게이트웨이·AWS Cloud·Region) 확인 → `scripts/setup-icons.js`. 좌표 의존 테스트를 도구 함수로 정리. 2.7.0
+- **52-5 디자인:** 시안(2026-12-03, AWS 다이어그램 스타일)을 실제로: 서비스 = 테두리 없는 아이콘 + 아래 이름·*역할*, 서브넷 채움·그룹 아이콘 태그, AZ 제목 가운데, 얇은 어두운 선, 박스 크기 = 아이콘(선이 닿게), AWS Cloud 틀. 빠진 아이콘(Lambda·API Gateway·SQS·SNS·MGN·DMS·VGW·고객 게이트웨이·AWS Cloud·Region) 확인 → `scripts/setup-icons.js`. 좌표 의존 테스트를 도구 함수로 정리. 2.7.0 — 끝: NODE_W·NODE_H 48, 박스 가운데는 격자 반 칸(snapNode), AWS Cloud는 상태에 없는 그림(render.js awsCloudRect, 사용자·DB 관리자·IDC 쪽 제외), SAVE_VERSION 3(예전 박스 x+26·y+6), tests/helpers.js `mid`. 직접 정함: 아이콘 없을 때 카테고리 색 네모, 장애 표시는 아이콘 둘레 고리 + 위 이름표, 연결선 종류 색은 유지(굵기만 얇게), 빠진 아이콘 파일 이름은 묶음을 받아 확인 필요
 
 
 ## 분류표 (52-0 Task 0-1에서 채움)
@@ -310,4 +310,4 @@ function factsDiff(s = state) { /* {rule, v1, facts}[] — 52-1 비교용, 52-2�
 | 52-3a 흐름·채점 | 끝 (2.4.0) | refactor/52-v2 |
 | 52-3b 장애 탭 | 끝 (2.5.0) | refactor/52-v2 |
 | 52-4 숫자 정리 | 끝 (2.6.0) | refactor/52-v2 |
-| 52-5 디자인 | 시작 전 | |
+| 52-5 디자인 | 끝 (2.7.0) | refactor/52-v2 |

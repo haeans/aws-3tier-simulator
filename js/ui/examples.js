@@ -48,7 +48,7 @@ function loadSpec(spec, toast) {
     id: newId('c'), type, x: o.x + x, y: o.y + y, width: w, height: h, parentContainer: null, label: AREA_MAP[type].name }));
   const ids = {};
   nodes.forEach(([k, type, x, y]) => {
-    const pos = fitRect(o.x + x - NODE_W / 2, o.y + y - NODE_H / 2, NODE_W, NODE_H);
+    const pos = fitRect(o.x + x - NODE_W / 2, o.y + y - NODE_H / 2, NODE_W, NODE_H, snapNode);
     const node = { id: newId('n'), type, x: pos.x, y: pos.y, parentContainer: null };
     state.nodes.push(node);
     snapToVpcEdge(node);

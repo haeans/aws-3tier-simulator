@@ -44,15 +44,16 @@ test('[비용] 탭: 요금 방식 표·가격 링크·AWS Pricing Calculator 링
   await expect(page.locator('#result')).not.toContainText('$');
 });
 
-test('예전 설정(박스 크기·Auto Scaling 최소·최대·목표)이 든 저장 구성도 열리고, 그 칸은 버린다', async ({ page }) => {
+test('예전 설정(박스 크기·Auto Scaling 최소·최대·목표)이 든 저장 구성도 열리고, 그 칸은 버리며 박스 가운데는 그대로다', async ({ page }) => {
   await openApp(page);
   const r = await page.evaluate(() => {
     loadExample('ha');
     state.nodes.find(n => n.type === 'ec2').size = 'large';
     Object.assign(state.containers.find(c => c.type === 'asg'), { asgMin: 4, asgMax: 8, asgTarget: 70 });
     const m = migrateSaved(JSON.parse(JSON.stringify(state)), 1);
-    return { n: m.nodes.length === state.nodes.length, size: m.nodes.some(n => 'size' in n),
+    const e0 = state.nodes.find(n => n.type === 'ec2'), e1 = m.nodes.find(n => n.id === e0.id);
+    return { center: [e1.x + NODE_W / 2 - (e0.x + 50), e1.y + NODE_H / 2 - (e0.y + 30)], n: m.nodes.length === state.nodes.length, size: m.nodes.some(n => 'size' in n),
       asg: m.containers.some(c => 'asgMin' in c || 'asgMax' in c || 'asgTarget' in c), version: SAVE_VERSION };
   });
-  expect(r).toEqual({ n: true, size: false, asg: false, version: 2 });
+  expect(r).toEqual({ center: [0, 0], n: true, size: false, asg: false, version: 3 });   // 예전 박스는 100×60
 });

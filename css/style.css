@@ -3,8 +3,8 @@
    ========================================================= */
 :root {
   --grid: 20px;
-  --node-w: 100px;
-  --node-h: 60px;
+  --node-w: 48px;
+  --node-h: 48px;
   --bg: #f5f7fa;
   --panel: #ffffff;
   --line: #e2e7ed;
@@ -12,16 +12,16 @@
   --muted: #6b7785;
   --accent: #ff9900;
   --select: #0073bb;
-  --edge: #5d6773;
+  --edge: #232f3e;
   /* 영역 색상 */
   --vpc: #248814;
   --idc: #6b5b4b;   /* 48번: IDC(온프레미스) */
   --az: #147eba;
   --pub-line: #7aa116;
-  --pub-bg: #eef6e8;
+  --pub-bg: #f2f6e8;
   --pub-text: #3b6e0f;
   --pri-line: #4a90c2;
-  --pri-bg: #e8f2fa;
+  --pri-bg: #e6f2f8;
   --pri-text: #1f5e8a;
   --asg: #ed7100;
 }
@@ -148,12 +148,16 @@ body {
 .palette .svc.has-icon { flex-direction: row; justify-content: flex-start; gap: 5px; padding: 4px 5px; text-align: left; font-size: 11.5px; }
 .palette .svc.has-icon .svc-icon { width: 22px; height: 22px; }
 .palette .svc.has-icon span { overflow-wrap: normal; }   /* CloudFront·DynamoDB가 글자 중간에서 끊기지 않게 */
-/* 캔버스 박스는 흰 카드 (23번): 공식 아이콘이 이미 카테고리 색이라 배경·테두리 색을 빼서 색이 겹치지 않게 */
-/* 박스 색은 인라인 변수(styleServiceBox)라 !important로 덮는다. 아래쪽 시뮬레이션 상태색(!important)이 뒤에 있어 그쪽이 이긴다 */
-.node.has-icon, .ghost.has-icon { --c: #c3ccd6 !important; --cbg: #fff !important; --cfg: #232f3e !important; border-width: 1px; border-radius: 8px; box-shadow: 0 1px 3px rgba(35,47,62,.10); }
-.node.has-icon .svc-icon, .ghost.has-icon .svc-icon { width: 28px; height: 28px; }
-.node.has-icon:has(.sim-bar) .svc-icon { width: 22px; height: 22px; }   /* 장애 표시 띠가 있으면 아이콘을 줄임 */
+/* 캔버스 박스 = AWS 아이콘 (AWS 다이어그램 관례): 테두리 없이 아이콘, 이름은 박스 아래. 아이콘 파일이 없으면 카테고리 색 네모 */
+.node.svc, .ghost.svc { display: block; padding: 0; border: none; border-radius: 4px; background: var(--c); box-shadow: none; }
+.node.has-icon, .ghost.has-icon { background: transparent; }
+.node .svc-icon, .ghost .svc-icon { display: block; width: 100%; height: 100%; }
+.node.svc > span:first-of-type, .ghost.svc > span:first-of-type {
+  position: absolute; top: calc(100% + 2px); left: 50%; transform: translateX(-50%); width: 112px;
+  font-size: 11px; font-weight: 400; line-height: 1.2; color: var(--text); text-align: center; pointer-events: none;
+  text-shadow: 0 0 2px #fff, 0 0 2px #fff, 0 0 3px #fff; }   /* 아래로 나가는 선 위에서도 이름이 읽히게 */
 .area-icon { width: 16px; height: 16px; flex: none; pointer-events: none; }
+.area > .area-label .area-icon { width: 24px; height: 24px; }
 
 .palette .svc,
 .palette .area-chip {
@@ -330,13 +334,12 @@ body {
   width: var(--node-w);
   height: var(--node-h);
   cursor: move;
-  box-shadow: 0 1px 2px rgba(0,0,0,.08);
   touch-action: none;
 }
 .node.selected { outline: 2px solid var(--select); outline-offset: 2px; }
 /* 범위 선택 (Shift+드래그) */
 .marquee { position: absolute; border: 1.5px dashed var(--select); background: rgba(0, 115, 187, .08); pointer-events: none; z-index: 20; }
-.node.dragging { opacity: .85; box-shadow: 0 6px 16px rgba(0,0,0,.18); z-index: 10; }
+.node.dragging { opacity: .85; z-index: 10; }
 .node .del { top: -9px; right: -9px; }
 /* 검증 결과 강조 (오류=빨강, 경고=노랑) */
 .node.v-error { box-shadow: 0 0 0 3px #d13212, 0 2px 8px rgba(209,50,18,.35); }
@@ -383,15 +386,21 @@ body {
   cursor: move;
   touch-action: none;
 }
-.area-vpc     { border: 2px solid var(--vpc); }
-.area-idc     { border: 2px solid var(--idc); background: rgba(107, 91, 75, .05); }
+/* AWS 다이어그램 관례: VPC·IDC는 얇은 실선, AZ는 파란 점선, 서브넷은 테두리 없이 옅은 채움 */
+.area { border-radius: 0; }
+.area-vpc     { border: 1.5px solid var(--vpc); }
+.area-idc     { border: 1.5px solid var(--idc); background: rgba(107, 91, 75, .04); }
 .area-az      { border: 1.5px dashed var(--az); }
-.area-public  { border: 1.5px dashed var(--pub-line); background: var(--pub-bg); }
+.area-public  { background: var(--pub-bg); }
 .area-private,
-.area-db      { border: 1.5px dashed var(--pri-line); background: var(--pri-bg); }
+.area-db      { background: var(--pri-bg); }
+/* AWS Cloud 틀 (그림만, 클릭은 아래로 지나감) */
+.aws-cloud { position: absolute; border: 1.5px solid #232f3e; pointer-events: none; }
+.aws-cloud-label { position: absolute; top: 0; left: 0; display: flex; align-items: center; gap: 6px; font-size: 12px; color: #232f3e; }
+.aws-cloud-label .area-icon { width: 24px; height: 24px; }
 /* Auto Scaling 그룹: 서브넷 위에 덧씌우는 점선 영역.
    안쪽은 클릭이 아래 서브넷으로 지나가고, 이름표를 잡아 옮긴다. (선택하면 손잡이·삭제 표시) */
-.area.area-asg { border: 2px dashed var(--asg); pointer-events: none; }
+.area.area-asg { border: 1.5px dashed var(--asg); pointer-events: none; }
 .area.area-asg > .area-label, .area.area-asg > .del, .area.area-asg > .resize,
 .area.area-asg > .asg-edge { pointer-events: auto; }
 /* 테두리 둘레 잡는 띠 (테두리 안팎 6px). 마우스를 올리면 테두리가 굵어 보인다 */
@@ -402,11 +411,9 @@ body {
 .asg-edge.right  { right: -8px;  top: -8px; bottom: -8px; width: 12px; }
 .area.area-asg:hover { box-shadow: 0 0 0 2px rgba(237, 113, 0, .35), inset 0 0 0 2px rgba(237, 113, 0, .35); }
 .area.area-asg > .area-label {
-  top: -11px; left: 10px;
-  padding: 1px 8px;
-  border-radius: 3px;
+  top: -11px; left: 50%; transform: translateX(-50%);
+  padding: 1px 6px;
   background: #fff;
-  border: 1.5px solid var(--asg);
   color: var(--asg);
   font-size: 12px;
   cursor: move;
@@ -418,24 +425,20 @@ body {
   display: flex;
   align-items: center;
   gap: 5px;
-  font-size: 12.5px;
-  font-weight: 700;
+  font-size: 12px;
+  font-weight: 400;
   white-space: nowrap;
   cursor: help;   /* 이름표에 마우스를 올리면 설명 툴팁 */
 }
-.area-vpc .area-label     { color: var(--vpc); top: 0; left: 0; }
-.area-idc .area-label     { color: var(--idc); font-weight: 700; }
+.area-vpc .area-label     { color: var(--text); top: 0; left: 0; }
+.area-public .area-label, .area-private .area-label, .area-db .area-label { top: 0; left: 0; }
+.area-az > .area-label    { left: 50%; transform: translateX(-50%); top: 4px; }
+.area-idc .area-label     { color: var(--idc); }
 .area-az .area-label      { color: var(--az); }
 .area-public .area-label  { color: var(--pub-text); }
 .area-private .area-label,
 .area-db .area-label      { color: var(--pri-text); }
-.vpc-tag {
-  background: var(--vpc);
-  color: #fff;
-  font-size: 11.5px;
-  padding: 3px 8px;
-  border-bottom-right-radius: 4px;
-}
+.vpc-tag { color: var(--text); }
 .area .del { top: 4px; right: 4px; }
 .area .resize {
   position: absolute;
@@ -453,18 +456,18 @@ body {
 .area:hover > .resize, .area.selected > .resize { display: block; }
 
 /* 연결선 (직각 경로) */
-.edge { stroke: var(--edge); stroke-width: 2; fill: none; stroke-linejoin: round; stroke-linecap: round; }
-.edge.selected { stroke: var(--select); stroke-width: 2.5; }
+.edge { stroke: var(--edge); stroke-width: 1.5; fill: none; stroke-linejoin: round; stroke-linecap: round; }
+.edge.selected { stroke: var(--select); stroke-width: 2.2; }
 /* 연결선 종류 (25번): 요청(기본 회색 실선) / 서버가 시작한 통신(청록 실선) / 복제·전달(보라 점선) / 설정 관계(회색 점점선) */
 /* 가시성 (25번 사용자 피드백): 색은 진하게, 선 모양 차이는 크게 (실선 / 긴 점선 / 둥근 점) */
-.edge.k-egress      { stroke: #0a8f6c; stroke-width: 2.4; }
-.edge.k-replication { stroke: #7b3fe4; stroke-width: 2.2; stroke-dasharray: 9 5; }
-.edge.k-relation    { stroke: #6b7785; stroke-width: 2.6; stroke-dasharray: 0.1 6; stroke-linecap: round; }
+.edge.k-egress      { stroke: #0a8f6c; stroke-width: 1.8; }
+.edge.k-replication { stroke: #7b3fe4; stroke-width: 1.8; stroke-dasharray: 9 5; }
+.edge.k-relation    { stroke: #6b7785; stroke-width: 2.4; stroke-dasharray: 0.1 6; stroke-linecap: round; }
 /* 48번: IDC ↔ VPC 사설 연결. VPN = 갈색 긴 점선(인터넷 위 터널), Direct Connect = 굵은 갈색 실선(전용선) */
 .edge.k-vpn         { stroke: #8a5a2b; stroke-width: 2.6; stroke-dasharray: 12 5; }
 .edge.k-dx          { stroke: #8a5a2b; stroke-width: 4.5; }
 /* 51번: 관리 접속 (점프 서버). 주황 짧은 점선 */
-.edge.k-admin       { stroke: #c25400; stroke-width: 2.2; stroke-dasharray: 4 4; }
+.edge.k-admin       { stroke: #c25400; stroke-width: 1.8; stroke-dasharray: 4 4; }
 .edge.selected      { stroke: var(--select); }
 /* 설명 패널의 연결선 종류 고르기 (26번) */
 .ek-swatch { display: inline-block; width: 22px; height: 0; border-top: 2.5px solid var(--edge); margin-right: 6px; vertical-align: 3px; }
@@ -699,7 +702,7 @@ body.result-resizing, body.result-resizing * { cursor: ns-resize !important; use
 .ip-seg .btn { padding: 1px 8px; font-size: 12px; }
 .ip-role-hint { font-size: 11px; color: var(--muted); }
 /* 51번: EC2 역할 이름표 (왼쪽 위). 웹 = 파랑, 앱 = 초록, 점프 = 주황 (관리 접속 선과 같은 색) */
-.node-role { position: absolute; top: -9px; left: 20px; padding: 0 5px; border-radius: 8px; font-size: 10.5px; line-height: 16px; font-weight: 700; color: #fff; pointer-events: auto; }
+.node-role { position: absolute; top: -8px; left: calc(100% - 6px); padding: 0 5px; border-radius: 8px; font-size: 10.5px; line-height: 16px; font-weight: 700; color: #fff; pointer-events: auto; }
 .node-role.r-web { background: #1a73e8; }
 .node-role.r-app { background: #2e7d32; }
 .node-role.r-bastion { background: #c25400; }
@@ -735,24 +738,21 @@ body.result-resizing, body.result-resizing * { cursor: ns-resize !important; use
 body.fault-mode .node, body.fault-mode .area { cursor: crosshair; }
 body.fault-mode .del, body.fault-mode .resize { display: none !important; }   /* 장애 넣기 중 실수로 지우거나 크기를 바꾸지 않게 */
 /* 장애: 멈춘 박스(회색 + ✕), 이어받음(파랑), 예비 없음·밖으로 못 나감(노랑), 닿지 않음(빨강 점선), 멈춘 AZ(빗금) */
-.node.sim-down    { --c: #8a96a3 !important; --cbg: #e9edf1 !important; --cfg: #6b7785 !important; }
+.node.sim-down .svc-icon { filter: grayscale(1); opacity: .45; }
 /* 고장 박스: 박스 전체 대각선으로 연한 빨간 ✕를 깔고 그 위에 이름 (멀리서도 한눈에 "고장") */
 .node.sim-down::before { content: ''; position: absolute; inset: 0; pointer-events: none;
   background:
     linear-gradient(to top right, transparent calc(50% - 1px), rgba(209, 50, 18, .28) calc(50% - 1px), rgba(209, 50, 18, .28) calc(50% + 1px), transparent calc(50% + 1px)),
     linear-gradient(to bottom right, transparent calc(50% - 1px), rgba(209, 50, 18, .28) calc(50% - 1px), rgba(209, 50, 18, .28) calc(50% + 1px), transparent calc(50% + 1px)); }
-/* 이름은 ✕ 위에, 조금 더 진하고 굵게 + 배경색 테두리로 ✕ 선과 떨어져 보이게 */
-.node.sim-down > span:first-of-type { position: relative; color: #3d4752; font-weight: 800;
-  text-shadow: 0 0 2px #e9edf1, 0 0 3px #e9edf1, 0 0 4px #e9edf1; }
-.node.sim-recover { --c: #2e73b8 !important; --cbg: #eaf2fb !important; }
+.node.sim-recover { box-shadow: 0 0 0 3px #2e73b8; }
 .sim-bar.down i    { background: transparent; }
 .sim-bar.recover i { background: #9cc3ea; }
 .sim-bar.down span { color: #b0260e; }
 .area.sim-az-down { background-image: repeating-linear-gradient(45deg, rgba(120,130,140,.12) 0 8px, transparent 8px 16px); }
-.node.sim-busy  { --c: #e0a800 !important; --cbg: #fff7d6 !important; }
-.node.sim-stuck { --c: #d13212 !important; --cbg: #fdecea !important; border-style: dashed !important; }
-/* 박스 안쪽 아래 사용률 막대 */
-.sim-bar { position: absolute; left: 6px; right: 6px; bottom: 4px; height: 13px; background: rgba(255,255,255,.85);
+.node.sim-busy  { box-shadow: 0 0 0 3px #e0a800; }
+.node.sim-stuck { outline: 2px dashed #d13212; outline-offset: 3px; }
+/* 장애 이름표: 아이콘 위 */
+.sim-bar { position: absolute; left: 50%; transform: translateX(-50%); top: -19px; height: 15px; padding: 0 5px; background: #fff;
   border: 1px solid rgba(0,0,0,.08); border-radius: 3px; overflow: hidden; pointer-events: none;
   font-size: 10px; line-height: 12px; text-align: center; font-weight: 700; color: #2f3b48; white-space: nowrap; }
 .sim-bar i { position: absolute; left: 0; top: 0; bottom: 0; }

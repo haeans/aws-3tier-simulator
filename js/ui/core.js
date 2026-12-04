@@ -51,6 +51,9 @@ const LOCK_SVG = '<svg width="11" height="12" viewBox="0 0 11 12" aria-hidden="t
 
 // ----- 유틸 -----
 const snap = v => Math.round(v / GRID) * GRID;
+// 박스는 가운데가 격자 반 칸(…10, 30, 50)에 오게: 선 손잡이(반 칸 단위)로 박스 가운데와 줄을 맞출 수 있게
+const NODE_SNAP_OFF = ((GRID / 2 - NODE_W / 2) % GRID + GRID) % GRID;
+const snapNode = v => snap(v - NODE_SNAP_OFF) + NODE_SNAP_OFF;
 const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
 
 // 화면 좌표 → 캔버스(world) 좌표 (스크롤·줌 반영)
@@ -71,11 +74,11 @@ function isOverCanvas(cx, cy) {
          cy >= r.top  && cy <= r.top + $wrap.clientHeight;
 }
 
-// 좌상단 좌표를 격자에 스냅하고 캔버스 범위 안으로 맞춤
-function fitRect(x, y, w, h) {
+// 좌상단 좌표를 격자에 스냅하고 캔버스 범위 안으로 맞춤 (박스는 sn = snapNode)
+function fitRect(x, y, w, h, sn = snap) {
   return {
-    x: clamp(snap(x), 0, $world.clientWidth - w),
-    y: clamp(snap(y), 0, $world.clientHeight - h),
+    x: clamp(sn(x), 0, $world.clientWidth - w),
+    y: clamp(sn(y), 0, $world.clientHeight - h),
   };
 }
 

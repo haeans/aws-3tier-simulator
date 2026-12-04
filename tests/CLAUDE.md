@@ -1,7 +1,7 @@
 # 테스트 작성 안내 (tests/ 폴더를 다룰 때 읽힘)
 
 - 화면 조작은 `page.mouse`로 실제 마우스처럼. 준비·확인은 `page.evaluate`로 앱 전역(state, addNode 등).
-- 공통 도구는 `helpers.js`: `openApp`, `drag`·`dragWorld`, `paletteDrop`, `buildValidArch`(정상 구성), `connect`, `verdict`, `moveNode`.
+- 공통 도구는 `helpers.js`: `mid`(박스 가운데, 박스 = 48×48), `openApp`, `drag`·`dragWorld`, `paletteDrop`, `buildValidArch`(정상 구성), `connect`, `verdict`, `moveNode`.
   - `buildValidArch`의 NAT는 AZ A에만 있어 "NAT를 AZ마다" 제안(제안 12)이 기본으로 뜬다.
 - `regression.spec.js`는 판정·제안·시뮬레이션 결과 기준선. 결과를 일부러 바꿀 때만 `npx playwright test regression --update-snapshots`, 그 뒤 바뀐 줄이 의도한 것뿐인지 diff로 확인.
 - 애니메이션은 실제 시간을 기다리지 말고 시각을 넘겨 그려서 확인한다 (예: `simDrawDots(t)`).
@@ -20,7 +20,7 @@
 | serverless | 서버리스 |
 | migration | MGN·DMS |
 | hybrid | IDC·VPN/Direct Connect |
-| cost | 비용이 드는 곳·[비용] 탭·예전 설정 칸 버리기 |
+| cost | 비용이 드는 곳·[비용] 탭·예전 저장 구성 열기 (없앤 칸 버리기·박스 가운데 유지) |
 | network | 라우팅 테이블·보안 그룹 |
 | facts | 네트워크 사실 계산기 |
 | compare | 구성 두 개 비교 |

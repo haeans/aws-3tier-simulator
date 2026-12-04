@@ -153,7 +153,7 @@ function styleServiceBox(el, svc) {
 }
 
 // AWS 공식 아이콘 (icons/ 폴더, 저장소에 없음 — npm run icons로 만든다. 23번)
-// 파일이 없으면 onMissing을 부르고 그림을 지운다 → 아이콘 없이 글자 박스로 보인다
+// 파일이 없으면 onMissing을 부르고 그림을 지운다 → 캔버스는 카테고리 색 네모, 팔레트는 글자로 보인다
 function iconImg(key, cls, onMissing) {
   const img = document.createElement('img');
   img.className = cls;
@@ -200,7 +200,7 @@ function startPaletteDrag(e, kind, def, linkTo) {
     // VPC 경계선 스냅 대상이면 놓았을 때 위치를 미리 보여줌
     if (over && kind === 'node' && EDGE_SNAP_TYPES.includes(def.type)) {
       const p = clientToWorld(gx, gy);
-      const pos = fitRect(p.x - NODE_W / 2, p.y - NODE_H / 2, NODE_W, NODE_H);
+      const pos = fitRect(p.x - NODE_W / 2, p.y - NODE_H / 2, NODE_W, NODE_H, snapNode);
       const probe = { type: def.type, x: pos.x, y: pos.y };
       if (snapToVpcEdge(probe)) {
         const c = worldToClient(probe.x + NODE_W / 2, probe.y + NODE_H / 2);

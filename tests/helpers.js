@@ -60,6 +60,10 @@ async function buildValidArch(page) {
   });
 }
 
+// 박스 가운데 (박스 = 아이콘 48×48, js/data/services.js의 NODE_W·NODE_H)
+const BOX = 48;
+const mid = n => ({ x: n.x + BOX / 2, y: n.y + BOX / 2 });
+
 // 종류별 박스 목록 / 영역 목록 (앱 상태 읽기)
 const nodesOf = (page, type) => page.evaluate(t => state.nodes.filter(n => n.type === t), type);
 const areasOf = (page, type) => page.evaluate(t => state.containers.filter(c => c.type === t), type);
@@ -90,4 +94,4 @@ const moveNode = (page, type, x, y, idx = 0) => page.evaluate(([type, x, y, idx]
   recomputeParents(); render();
 }, [type, x, y, idx]);
 
-module.exports = { APP_URL, openApp, loadTemplateAt, toScreen, drag, dragWorld, paletteDrop, buildValidArch, nodesOf, areasOf, connect, verdict, moveNode };
+module.exports = { APP_URL, BOX, mid, openApp, loadTemplateAt, toScreen, drag, dragWorld, paletteDrop, buildValidArch, nodesOf, areasOf, connect, verdict, moveNode };

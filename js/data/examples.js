@@ -27,7 +27,7 @@ const EXAMPLE_BASIC = {
 // 고가용성: 판정 "필수 조건 충족", 제안 0개인 모범 구성 (Auto Scaling, AZ마다 NAT, CloudFront·WAF, AZ마다 캐시, 운영 도구)
 const EXAMPLE_HA = {
   nodes: [
-    ['pc', 'pc', -180, -130], ['r53', 'route53', -180, 40],
+    ['pc', 'pc', -380, -130], ['r53', 'route53', -180, 40],   // 사용자는 AWS Cloud 틀 바깥
     ['cf', 'cloudfront', 500, -130], ['waf', 'waf', 700, -130], ['igw', 'igw', 500, 0],
     ['waf2', 'waf', 700, -40],
     ['lb', 'lb', 500, 190], ['nat', 'nat', 120, 190], ['natb', 'nat', 880, 190],
@@ -105,7 +105,7 @@ const EXAMPLE_MIGRATING = {
 const EXAMPLE_SERVERLESS = {
   noVpc: true,
   nodes: [
-    ['pc', 'pc', 100, 200], ['r53', 'route53', 100, 380], ['cf', 'cloudfront', 300, 200], ['waf', 'waf', 300, 40],
+    ['pc', 'pc', -100, 200], ['r53', 'route53', 100, 380], ['cf', 'cloudfront', 300, 200], ['waf', 'waf', 300, 40],
     ['gw', 'apigw', 500, 200], ['waf2', 'waf', 500, 40],
     ['fn', 'lambda', 700, 200], ['ddb', 'dynamodb', 900, 200],
   ],
@@ -115,7 +115,7 @@ const EXAMPLE_SERVERLESS = {
 // 근거: SV-01·02(VPC 연결은 프라이빗 서브넷), SV-03(여러 AZ), SV-07(RDS Proxy)
 const EXAMPLE_SERVERLESS_VPC = {
   nodes: [
-    ['pc', 'pc', -180, 0], ['gw', 'apigw', -180, 350],
+    ['pc', 'pc', -180, -150], ['gw', 'apigw', -180, 350],
     ['fna', 'lambda', 260, 350], ['fnb', 'lambda', 740, 350],
     ['rds', 'rds', 180, 510], ['proxy', 'rdsproxy', 400, 510], ['sb', 'rds-standby', 740, 510],
   ],

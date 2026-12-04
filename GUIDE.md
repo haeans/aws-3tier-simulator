@@ -153,7 +153,7 @@ aws-3tier-simulator/
 ├─ eslint.config.js           코드 검사 설정 (파일 간 공유 이름 자동 수집)
 ├─ tsconfig.json              타입 검사 설정 (@ts-check 파일 검사, 기본 강도)
 ├─ scripts/setup-icons.js     AWS 아이콘 패키지에서 필요한 아이콘을 icons/로 복사 (npm run icons, 개발 도구)
-├─ icons/                     AWS 공식 아이콘 (커밋하지 않음. 없으면 글자 박스)
+├─ icons/                     AWS 공식 아이콘 (커밋하지 않음. 없으면 카테고리 색 네모)
 ├─ criteria/                  판정 근거 조사 (README.md 기준표·양식, entry·server·data·ops·container.md 묶음별 조사, flow.md 흐름 단계 해설 근거, PROGRESS.md 진행표). 앱에는 넣지 않음
 ├─ dev/                       개발용 디자인 갤러리 (gallery.html → index.html#gallery, gallery.js가 장면을 만듦. 저장하지 않음)
 ├─ tests/                     자동 테스트 (helpers.js, placement/edges/validation/simulation/mission/problem.spec.js)
@@ -374,9 +374,11 @@ index.html 아래쪽의 `<script>` 순서대로 읽는다. (data → model → r
 ### 화면·파일
 - AWS 공식 아이콘 (23번, v1.45): 아이콘 파일은 저장소에 올리지 않는다. AWS 아이콘 페이지는 "고객·파트너가 아키텍처 그림을 만드는 데" 쓰도록 허락하지만,
   앱에 넣거나 공개 저장소에 다시 배포하는 것에 대한 규정은 없다 (2026-11-10 확인). 그래서 각자 받아 npm run icons로 icons/에 둔다.
-  - 그림은 바꾸지 않고 파일 이름만 바꿔 복사 (대응표는 scripts/setup-icons.js). 파일을 못 불러오면 그림을 지우고 글자 박스로 (iconImg, js/ui/palette.js)
-  - 박스 크기(100×60)는 그대로: 아이콘 28px + 이름. 시뮬레이션 중에는 아이콘을 22px로 줄여 사용률 막대(아래 13px)와 이름이 겹치지 않게
-  - 캔버스 박스는 흰 카드: 공식 아이콘이 이미 카테고리 색이라 배경·테두리까지 칠하면 색이 겹친다. 시뮬레이션 상태색(!important)이 흰 카드보다 우선
+  - 그림은 바꾸지 않고 파일 이름만 바꿔 복사 (대응표는 scripts/setup-icons.js). 파일을 못 불러오면 그림을 지우고 카테고리 색 네모로 (iconImg, js/ui/palette.js)
+  - 박스 = 아이콘 48×48 (52-5, AWS 다이어그램 관례): 연결선이 아이콘에 바로 닿게. 이름은 박스 아래에 걸쳐 그리고(겹침·소속 계산에는 안 넣음), 선이 지나가도 읽히게 흰 테두리 글자
+  - 박스 좌상단은 격자 + 6px(snapNode): 가운데가 격자 반 칸에 와서 선 손잡이(반 칸 단위)로 가운데와 줄을 맞출 수 있다
+  - AWS Cloud 틀은 상태에 없는 그림: VPC·AWS 박스를 감싸는 사각형을 그릴 때마다 계산 (사용자·DB 관리자·IDC 쪽 제외). 판정에 쓰지 않는다
+  - 저장 형식 3: 예전(100×60) 박스는 가운데가 그대로 오게 x+26·y+6
   - 연결선은 꺾이는 곳을 둥글게(반지름 6px, roundedPathD) 그린다. 흐름 점은 원래 직각 경로를 따라가도 차이가 거의 없다
   - 바탕은 점 격자: 선 격자는 연결선과 섞여 보였다
 - 줌 60~150%. (60% 미만은 격자가 보이지 않음)

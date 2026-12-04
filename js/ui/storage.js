@@ -3,7 +3,7 @@
 
 // ----- 저장 / 불러오기 (브라우저 localStorage) -----
 const STORAGE_KEY = 'aws-3tier-simulator:v1';
-const SAVE_VERSION = 2;   // 저장 형식 번호 (형식을 바꿀 때만 올리고 migrateSaved에 고치는 단계를 더한다)
+const SAVE_VERSION = 3;   // 저장 형식 번호 (형식을 바꿀 때만 올리고 migrateSaved에 고치는 단계를 더한다)
 let lastSaved = null;
 const IS_GALLERY = location.hash === '#gallery';   // 개발용 갤러리: 사용자 작업을 덮어쓰지 않게 저장하지 않는다
 let savedScroll = null;   // 불러온 스크롤 위치 (시작 시 한 번 적용)
@@ -57,6 +57,10 @@ function migrateSaved(s, version) {
     // 없앤 설정(박스 크기, Auto Scaling 최소·최대·목표)은 예전 파일에 있어도 버린다
     nodes = nodes.map(({ size, ...n }) => n);
     containers = containers.map(({ asgMin, asgMax, asgTarget, ...c }) => c);
+  }
+  if (version < 3) {
+    // 박스가 100×60에서 아이콘 크기 48×48로 작아졌다. 가운데를 그대로 두어 영역 안 위치가 바뀌지 않게
+    nodes = nodes.map(n => ({ ...n, x: n.x + 26, y: n.y + 6 }));
   }
   const nodeIds = new Set(nodes.map(n => n.id));
   const edges = list(s.edges).filter(ed => ed && nodeIds.has(ed.from) && nodeIds.has(ed.to));

@@ -317,14 +317,14 @@ test('가까이 붙은 두 박스(마주 보는 변 사이가 좁음)는 빙 돌
   for (const dy of [0, 30]) {                                 // 같은 높이 → 일직선, 조금 어긋남 → 작은 Z자
     const r = await page.evaluate(dy => {
       state.nodes = []; state.edges = [];
-      addNode('s3', 200, 300); addNode('iam', 320, 300 + dy); // 두 박스 사이 20px
+      addNode('s3', 200, 300); addNode('iam', 280, 300 + dy); // 두 박스 사이 32px (박스 48, 가운데는 20px 간격)
       state.edges.push({ id: newId('e'), from: state.nodes[0].id, to: state.nodes[1].id, fromSide: null, toSide: null, mid: null });
       render();
       const [a, b] = state.nodes;
       return { pts: edgeRoute(state.edges[0]).points, lo: a.x + NODE_W, hi: b.x };   // 두 박스 사이 (격자에 맞춰진 실제 위치)
     }, dy);
     expect(r.pts.length).toBeLessThanOrEqual(4);
-    expect(r.hi - r.lo).toBe(20);
+    expect(r.hi - r.lo).toBe(32);
     expect(Math.min(...r.pts.map(p => p.x))).toBeGreaterThanOrEqual(r.lo);   // 두 박스 사이에서만 (바깥으로 돌아 나가지 않음)
     expect(Math.max(...r.pts.map(p => p.x))).toBeLessThanOrEqual(r.hi);
   }
