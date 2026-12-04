@@ -451,10 +451,10 @@ function renderResult() {
   $result.innerHTML = '';
   const head = document.createElement('div');
   head.className = 'result-head';
-  // 탭: 검증 결과 / 성능 시뮬레이션 (UI-11 simulate.js) / 비교 (UI-18 compare.js, 44번) / 비용 (UI-19 cost.js, 47번). 미션·문제는 오른쪽 학습 패널 (UI-16 learn.js, 43번)
+  // 탭: 검증 결과 / 장애 (UI-11 simulate.js) / 비교 (UI-18 compare.js, 44번) / 비용 (UI-19 cost.js, 47번). 미션·문제는 오른쪽 학습 패널 (UI-16 learn.js, 43번)
   head.innerHTML = '<span class="tabs">' +
     '<button class="tab" data-tab="validate">검증 결과</button>' +
-    '<button class="tab" data-tab="sim">성능 시뮬레이션</button>' +
+    '<button class="tab" data-tab="sim">장애</button>' +
     '<button class="tab" data-tab="compare">비교</button>' +
     '<button class="tab" data-tab="cost">비용</button></span>';
   head.querySelectorAll('.tab').forEach(b => {

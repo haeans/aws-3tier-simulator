@@ -11,8 +11,7 @@
    UI-14  storage.js   저장·불러오기·화면 설정·실행 취소
    UI-8   result.js    검증 결과 표시·동적 흐름
    UI-10  info.js      서비스 설명 패널
-   UI-11  simulate.js  성능 시뮬레이션 패널·시계·그래프
-   UI-12  sim-canvas.js 성능 시뮬레이션 캔버스 표시(박스 색·사용률 막대·트래픽 점)
+   UI-11  simulate.js  장애 탭 (박스·AZ 끄기, 예비 없는 곳)
    UI-13  examples.js  [불러오기 ▾] 메뉴·예시·기본 틀(loadTemplate)
    UI-9   main.js      이벤트·시작
    ========================================================= */

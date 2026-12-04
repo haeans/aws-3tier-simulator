@@ -29,10 +29,9 @@ test('크기는 처리량을 바꾸고(작게 ½, 크게 2배), 값이 없거나
   expect(r).toEqual([100, 200, 50, 100, 600, null]);
 });
 
-test('설명 패널에서 서버 크기를 [크게]로 바꾸면 캔버스에 표시되고, 같은 트래픽의 성공률이 오르며, 되돌리기로 돌아간다', async ({ page }) => {
+test('설명 패널에서 서버 크기를 [크게]로 바꾸면 캔버스에 표시되고, 되돌리기로 돌아간다', async ({ page }) => {
   await openApp(page);
   await page.evaluate(() => loadExample('basic'));
-  const before = await page.evaluate(() => simulateTraffic(300).successRate);
   for (const i of [0, 1]) {
     await clickNode(page, 'ec2', i);
     await expect(page.locator('#info-panel .ip-set b')).toHaveText('서버 크기');
@@ -41,9 +40,6 @@ test('설명 패널에서 서버 크기를 [크게]로 바꾸면 캔버스에 �
   }
   await expect(page.locator('#info-panel .ip-set-hint').first()).toContainText('초당 200요청');
   await expect(page.locator('#node-layer .node-size')).toHaveText(['크게', '크게']);
-  const after = await page.evaluate(() => simulateTraffic(300).successRate);
-  expect(before).toBeLessThan(1);
-  expect(after).toBe(1);
   await clickEl(page, '#btn-undo');
   expect(await page.evaluate(() => state.nodes.filter(n => n.type === 'ec2').map(n => nodeSize(n)))).toEqual(['large', 'medium']);
   // [보통]으로 되돌리면 저장값을 지운다 (예전 저장 형식과 같게)
@@ -53,7 +49,7 @@ test('설명 패널에서 서버 크기를 [크게]로 바꾸면 캔버스에 �
   await expect(page.locator('#node-layer .node-size')).toHaveCount(0);
 });
 
-test('Auto Scaling 그룹: 패널에서 최소·최대·목표를 바꾸면 시뮬레이션이 그 값으로 시작하고, 범위를 벗어난 값은 경계로 맞춘다', async ({ page }) => {
+test('Auto Scaling 그룹: 패널에서 최소·최대·목표를 바꾸면 저장되고, 범위를 벗어난 값은 경계로 맞춘다', async ({ page }) => {
   await openApp(page);
   await page.evaluate(() => { loadExample('ha'); select(state.containers.find(c => c.type === 'asg').id); });
   await expect(page.locator('#info-panel .ip-name')).toHaveText('Auto Scaling 그룹');
@@ -70,12 +66,9 @@ test('Auto Scaling 그룹: 패널에서 최소·최대·목표를 바꾸면 시�
   await setNum('asgMax', 1);                                                         // 최소보다 작음 → 최소로
   const r = await page.evaluate(() => {
     const area = state.containers.find(c => c.type === 'asg');
-    const f = createFaults();
-    simFaultOptions(f);                                                              // 그룹 상태를 만든다
-    const g = f.asg.get(area.id);
-    return { saved: [area.asgMin, area.asgMax, area.asgTarget], running: asgRunning(g), min: g.min, max: g.max, target: g.target };
+    return { saved: [area.asgMin, area.asgMax, area.asgTarget], ...asgSettings(area, 2) };
   });
-  expect(r).toEqual({ saved: [4, 4, 70], running: 4, min: 4, max: 4, target: 0.7 });
+  expect(r).toEqual({ saved: [4, 4, 70], min: 4, max: 4, target: 0.7 });
   // 최소를 박스 수보다 작게 넣어도 박스 수로
   expect(await page.evaluate(() => asgSettings({ asgMin: 0, asgMax: 99, asgTarget: 5 }, 2))).toEqual({ min: 2, max: 30, target: 0.3 });
 });
@@ -87,7 +80,7 @@ test('[비교] 탭의 달라진 점에 설정 차이가 나온다', async ({ pag
     const a = JSON.parse(stateJSON());
     state.nodes.filter(n => n.type === 'ec2').forEach(n => { n.size = 'large'; });
     state.nodes.find(n => n.type === 'rds').size = 'small';
-    return compareConfigs(a, JSON.parse(stateJSON()), 300).settings;
+    return compareConfigs(a, JSON.parse(stateJSON())).settings;
   });
   expect(r).toEqual(['EC2 크기: 보통 2 → 크게 2', 'RDS 크기: 보통 1 → 작게 1']);
 });

@@ -42,17 +42,16 @@ test('퍼블릭 EC2 2개 → 프라이빗 EC2 1개: 웹·웹·앱으로 짐작�
   const flow = await flowPairs(page);
   expect(flow).toEqual(expect.arrayContaining(['webA>app', 'pubB>app', 'app>rds']));
   expect(flow.some(f => f.startsWith('app>web') || f.startsWith('app>pubB'))).toBe(false);
-  const sim = await page.evaluate(() => { const r = simulateTraffic(100); return { ok: r.successRate, stuck: [...r.nodes.values()].filter(x => x.stuck).length }; });
-  expect(sim).toEqual({ ok: 1, stuck: 0 });                                              // 예전에는 웹 EC2가 "연결 끊김"(0%)
+  const sim = await page.evaluate(() => faultResult(state, new Set()).results.every(x => x.by));
+  expect(sim).toBe(true);                                                                // 요청이 DB까지 감
   // 앱 서버가 NAT와도 이어져 있어도(서버가 시작한 통신 선) 웹 → 앱으로 넘김 (사용자 확인에서 찾은 "연결 끊김")
   const withNat = await page.evaluate(() => {
     const app = state.nodes.filter(n => n.type === 'ec2')[2], nat = state.nodes.find(n => n.type === 'nat');
     state.edges.push({ id: newId('e'), from: app.id, to: nat.id, fromSide: null, toSide: null, mid: null });
     render();
-    const r = simulateTraffic(100);
-    return { ok: r.successRate, stuck: [...r.nodes.values()].filter(x => x.stuck).length };
+    return faultResult(state, new Set()).results.every(x => x.by);
   });
-  expect(withNat).toEqual({ ok: 1, stuck: 0 });
+  expect(withNat).toBe(true);
   const sg = await page.evaluate(() => networkSecurityGroup(state.nodes.filter(n => n.type === 'ec2')[2]).rules.map(r => r.source));
   expect(sg).toEqual(['웹 서버(EC2)의 보안 그룹']);
 });
@@ -136,18 +135,18 @@ test('예시 "웹·앱 분리": 아래쪽 LB를 내부용으로 짐작, 요청�
   const info = await page.evaluate(() => {
     const T = k => state.nodes.filter(n => n.type === k);
     const tag = n => `${n.type}:${serverRoleOf(n) || lbSchemeOf(n) || ''}`;
-    const r = simulateTraffic(100);
+    const r = faultResult(state, new Set());
     return {
       roles: T('ec2').map(n => serverRoleOf(n)), schemes: T('lb').map(n => lbSchemeOf(n)),
       flow: [...new Set(computeFlow(new Map()).filter(h => !h.roundTrip && !h.inspect).map(h => `${tag(findNode(h.src))}>${tag(findNode(h.dst))}`))],
-      sim: { ok: r.successRate, stuck: [...r.nodes.values()].filter(x => x.stuck).length },
+      sim: r.results.length > 0 && r.results.every(x => x.by),
       sg: [...T('lb'), ...T('ec2')].map(n => networkSecurityGroup(n).rules.map(x => x.source).join('|')),
     };
   });
   expect(info.roles).toEqual(['web', 'web', 'app', 'app']);
   expect(info.schemes).toEqual(['internet', 'internal']);
   expect(info.flow).toEqual(['pc:>igw:', 'igw:>lb:internet', 'lb:internet>ec2:web', 'ec2:web>lb:internal', 'lb:internal>ec2:app', 'ec2:app>rds:']);
-  expect(info.sim).toEqual({ ok: 1, stuck: 0 });
+  expect(info.sim).toBe(true);
   expect(info.sg).toEqual(['인터넷 전체 (0.0.0.0/0)', '웹 서버(EC2)의 보안 그룹', 'Load Balancer의 보안 그룹', 'Load Balancer의 보안 그룹',
     '내부 Load Balancer의 보안 그룹', '내부 Load Balancer의 보안 그룹']);
   await expect(page.locator('.node .node-role.r-internal')).toHaveCount(1);

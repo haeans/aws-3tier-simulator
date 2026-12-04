@@ -152,7 +152,7 @@ body {
 /* 박스 색은 인라인 변수(styleServiceBox)라 !important로 덮는다. 아래쪽 시뮬레이션 상태색(!important)이 뒤에 있어 그쪽이 이긴다 */
 .node.has-icon, .ghost.has-icon { --c: #c3ccd6 !important; --cbg: #fff !important; --cfg: #232f3e !important; border-width: 1px; border-radius: 8px; box-shadow: 0 1px 3px rgba(35,47,62,.10); }
 .node.has-icon .svc-icon, .ghost.has-icon .svc-icon { width: 28px; height: 28px; }
-.node.has-icon:has(.sim-bar) .svc-icon { width: 22px; height: 22px; }   /* 시뮬레이션 막대(아래 13px)와 이름이 겹치지 않게 */
+.node.has-icon:has(.sim-bar) .svc-icon { width: 22px; height: 22px; }   /* 장애 표시 띠가 있으면 아이콘을 줄임 */
 .area-icon { width: 16px; height: 16px; flex: none; pointer-events: none; }
 
 .palette .svc,
@@ -260,17 +260,9 @@ body {
 }
 .ip-fold:hover { color: var(--text); }
 .ip-fold + .ip-close { margin-left: 0; }
-/* 접힌 설명 패널: 제목 줄만 (성능 시뮬레이션 중이면 지금 상태 칸은 남김) */
-.info-panel.folded > :not(.ip-head):not(.ip-sim) { display: none; }
+/* 접힌 설명 패널: 제목 줄만 */
+.info-panel.folded > :not(.ip-head) { display: none; }
 .info-panel.folded .ip-sim { margin: 6px 0 0; }
-/* 설명 패널 맨 위: 성능 시뮬레이션 중 고른 박스의 지금 상태 */
-.ip-sim { margin: 0 0 10px; padding: 7px 9px; background: #f4f7fa; border-left: 3px solid var(--select); border-radius: 3px; font-size: 11.5px; }
-.ip-sim[hidden] { display: none; }
-.ip-sim-head { font-weight: 700; margin-bottom: 3px; }
-.ip-sim-head span { font-weight: 400; color: var(--muted); margin-left: 4px; }
-.ip-sim .tt-sim { margin: 0; padding: 0; background: none; border: 0; }
-.ip-sim-cap { margin: 6px 0 2px; color: var(--muted); }
-.ip-sim-chart { width: 100%; height: auto; display: block; background: #fff; border: 1px solid var(--line); border-radius: 4px; }
 .info-panel.folded .ip-head { margin-bottom: 0; }
 .info-panel.folded { padding: 8px 12px; }
 .ip-desc { color: var(--text); margin-bottom: 8px; }
@@ -613,7 +605,7 @@ body.panning, body.panning * { cursor: grabbing !important; }
 .result-grip > div { position: absolute; left: 0; right: 0; top: -4px; height: 8px; cursor: ns-resize; }
 .result-grip > div:hover, body.result-resizing .result-grip > div { background: rgba(0,115,187,.25); }
 body.result-resizing, body.result-resizing * { cursor: ns-resize !important; user-select: none; }
-/* 결과 영역 탭: 검증 결과 / 성능 시뮬레이션 */
+/* 결과 영역 탭: 검증 결과 / 장애 / 비교 / 비용 */
 .tabs { display: flex; gap: 2px; flex-shrink: 0; }
 .tab { border: 1px solid var(--line, #d5dbe1); background: #f7f9fb; color: var(--muted); font: inherit; font-weight: 700;
   padding: 2px 10px; line-height: 18px; border-radius: 6px; cursor: pointer; }   /* 높이 24px: 결과 영역 높이를 바꾸지 않게 */
@@ -734,31 +726,20 @@ body.result-resizing, body.result-resizing * { cursor: ns-resize !important; use
 .cost-table tr.cost-sum td { font-weight: 700; border-top: 2px solid var(--line); }
 .cost-note { color: var(--muted); }
 .cost-notes b { min-width: 110px; }
-/* 성능 시뮬레이션 패널 */
+/* 장애 탭 */
 .sim-panel { margin-top: 8px; display: grid; gap: 6px; }
 .sim-controls { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .sim-controls .btn { padding: 3px 10px; }
-.sim-play { min-width: 76px; }
-.sim-speed { display: inline-flex; gap: 2px; }
-.sim-clock b { font-variant-numeric: tabular-nums; }
-.sim-now { color: #b0260e; font-weight: 700; }
-.sim-charts { display: flex; gap: 16px; flex-wrap: wrap; }
-.sim-charts figure { margin: 0; }
-.sim-charts figcaption { font-size: 11.5px; color: var(--muted); font-weight: 700; }
-.sim-charts svg { width: 300px; height: 70px; display: block; background: #fbfcfd; border: 1px solid var(--line); border-radius: 4px; }
-.sim-charts .axis, .ip-sim-chart .axis { stroke: #dfe5eb; stroke-width: 1; }
-.sim-charts text, .ip-sim-chart text { font-size: 9px; fill: var(--muted); }
-.sim-charts .surge, .ip-sim-chart .surge { fill: rgba(209, 50, 18, .10); }
-.sim-charts .mark, .ip-sim-chart .mark { stroke: #7d6b9e; stroke-width: 1; stroke-dasharray: 2 2; }
-.sim-log-box { min-width: 280px; flex: 1; }
-.sim-log { margin: 0; padding: 4px 8px; list-style: none; height: 62px; overflow-y: auto; background: #fbfcfd;
-  border: 1px solid var(--line); border-radius: 4px; font-size: 11.5px; display: grid; gap: 2px; align-content: start; }
-.sim-log b { font-variant-numeric: tabular-nums; margin-right: 4px; color: var(--muted); }
-.sim-log .empty { color: var(--muted); }
+.sim-controls .btn.active { background: #fdecea; border-color: #d13212; color: #b0260e; }
+.sim-report { display: grid; gap: 4px; }
+.sim-line { padding: 5px 10px; border-left: 4px solid var(--line); border-radius: 4px; background: #f6f8fa; }
+.sim-line.good { border-color: #2e9e47; background: #f0f9f2; }
+.sim-line.bad { border-color: #d13212; background: #fdf3f1; }
+.sim-hint { color: var(--muted); font-size: 11.5px; }
 .sim-fault.active { background: #fdecea; border-color: #d13212; color: #b0260e; }
 body.fault-mode .node, body.fault-mode .area { cursor: crosshair; }
 body.fault-mode .del, body.fault-mode .resize { display: none !important; }   /* 장애 넣기 중 실수로 지우거나 크기를 바꾸지 않게 */
-/* 장애: 멈춘 박스(회색 + ✕), 복귀 확인 중(파랑), 멈춘 AZ(빗금) */
+/* 장애: 멈춘 박스(회색 + ✕), 이어받음(파랑), 예비 없음·밖으로 못 나감(노랑), 닿지 않음(빨강 점선), 멈춘 AZ(빗금) */
 .node.sim-down    { --c: #8a96a3 !important; --cbg: #e9edf1 !important; --cfg: #6b7785 !important; }
 /* 고장 박스: 박스 전체 대각선으로 연한 빨간 ✕를 깔고 그 위에 이름 (멀리서도 한눈에 "고장") */
 .node.sim-down::before { content: ''; position: absolute; inset: 0; pointer-events: none;
@@ -771,56 +752,19 @@ body.fault-mode .del, body.fault-mode .resize { display: none !important; }   /*
 .node.sim-recover { --c: #2e73b8 !important; --cbg: #eaf2fb !important; }
 .sim-bar.down i    { background: transparent; }
 .sim-bar.recover i { background: #9cc3ea; }
-.sim-bar.info i    { background: #b9d3ee; }
-.sim-fix { margin-top: 3px; font-weight: 700; color: #1d4f82; }
 .sim-bar.down span { color: #b0260e; }
-/* Auto Scaling 그룹 위 지금 대수 */
-.sim-asg { position: absolute; top: -11px; right: 12px; white-space: nowrap; pointer-events: none;
-  background: #fff8ee; border: 1px solid #ec7211; color: #a34e00; font-size: 10.5px; font-weight: 700; line-height: 18px; padding: 0 8px; border-radius: 9px; }
 .area.sim-az-down { background-image: repeating-linear-gradient(45deg, rgba(120,130,140,.12) 0 8px, transparent 8px 16px); }
-.sim-traffic { display: flex; align-items: center; gap: 8px; font-weight: 700; }
-.sim-traffic input { width: 260px; }
-.sim-traffic b { min-width: 44px; text-align: right; }
-.sim-stats { display: flex; gap: 18px; flex-wrap: wrap; }
-.sim-stats b { margin-left: 4px; }
-.sim-stats b.bad { color: #b0260e; }
-.sim-dot-legend { color: #5f6b7a; }
-.sim-bottleneck:empty { display: none; }
-.sim-bottleneck { padding: 6px 10px; border-left: 4px solid; border-radius: 4px; }
-.sim-bottleneck.busy { background: #fffaea; border-color: #f2b600; }
-.sim-bottleneck.over { background: #fdf3f1; border-color: #d13212; }
-.sim-assume { font-size: 11.5px; color: var(--muted); }
-.sim-assume a { color: var(--select); text-decoration: none; }
-.sim-assume summary { cursor: pointer; font-weight: 700; }   /* 가정값·근거는 접어 두고 필요할 때 펼쳐 봄 */
-/* 시뮬레이션 중 박스 색: 사용률별 (카테고리 색 변수를 덮어씀) */
-.node.sim-ok    { --c: #2e9e47 !important; --cbg: #eef8f0 !important; }
 .node.sim-busy  { --c: #e0a800 !important; --cbg: #fff7d6 !important; }
-.node.sim-over  { --c: #d13212 !important; --cbg: #fde4df !important; animation: sim-over-glow .7s ease-in-out infinite alternate; }
 .node.sim-stuck { --c: #d13212 !important; --cbg: #fdecea !important; border-style: dashed !important; }
-@keyframes sim-over-glow {
-  from { box-shadow: 0 0 0 1px rgba(209, 50, 18, .25); }
-  to   { box-shadow: 0 0 0 6px rgba(209, 50, 18, .45); }
-}
 /* 박스 안쪽 아래 사용률 막대 */
 .sim-bar { position: absolute; left: 6px; right: 6px; bottom: 4px; height: 13px; background: rgba(255,255,255,.85);
   border: 1px solid rgba(0,0,0,.08); border-radius: 3px; overflow: hidden; pointer-events: none;
   font-size: 10px; line-height: 12px; text-align: center; font-weight: 700; color: #2f3b48; white-space: nowrap; }
 .sim-bar i { position: absolute; left: 0; top: 0; bottom: 0; }
 .sim-bar span { position: relative; }
-.sim-bar.ok i    { background: #8fd19e; }
 .sim-bar.busy i  { background: #f5cf4f; }
-.sim-bar.over i  { background: #ef8a76; }
 .sim-bar.stuck i { background: #f6c3b8; }
-.sim-bar.over span, .sim-bar.stuck span { color: #8a1c08; }
 
-/* 박스 안쪽 위 빨간 배지: 초당 실패 수
-   (박스 바깥에 두면 그쪽 변으로 들어오는 연결선 끝 = 실패 점이 사라지는 자리를 가림. 연결선은 테두리 바깥에서 끝나므로 안쪽은 안전) */
-.sim-fail { position: absolute; top: 3px; left: 50%; transform: translateX(-50%); white-space: nowrap;
-  background: #d13212; color: #fff; font-size: 9.5px; font-weight: 800; line-height: 14px; padding: 0 6px; border-radius: 7px;
-  box-shadow: 0 1px 2px rgba(0,0,0,.2); pointer-events: none; }
-.sim-dot { stroke: #fff; stroke-width: 1.2; pointer-events: none; }
-/* 가상의 길 (장애 조치 후 EC2 → 새 본체): 점선 */
-.sim-virtual { fill: none; stroke: #2e73b8; stroke-width: 1.6; stroke-dasharray: 6 4; opacity: .8; }
 .result .label { font-weight: 700; }
 .result .msg { color: var(--muted); }
 .status {

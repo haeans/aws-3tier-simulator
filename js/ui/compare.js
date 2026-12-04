@@ -4,18 +4,16 @@
 
 const COMPARE_KEY = 'aws-3tier-simulator:compare';
 let compareA = null;     // { saved: 담은 시각(ISO 문자열), s: { nodes, containers, edges } }
-let compareRps = 300;    // 비교할 트래픽 (COMPARE_RPS 중 하나)
-let compareCacheA = null; // A 요약은 A·트래픽이 같으면 다시 계산하지 않는다 { key, sum }
+let compareCacheA = null; // A 요약은 A가 같으면 다시 계산하지 않는다 { key, sum }
 
 function loadCompareA() {
   let data = null;
   try { data = JSON.parse(localStorage.getItem(COMPARE_KEY)); } catch (e) { /* 없으면 담지 않은 상태 */ }
   if (!data || !data.s || !Array.isArray(data.s.nodes) || !Array.isArray(data.s.containers) || !Array.isArray(data.s.edges)) return;
   compareA = { saved: String(data.saved || ''), s: data.s };
-  if (COMPARE_RPS.includes(data.rps)) compareRps = data.rps;
 }
 function saveCompareA() {
-  try { localStorage.setItem(COMPARE_KEY, JSON.stringify({ ...compareA, rps: compareRps })); } catch (e) { /* 저장소를 쓸 수 없으면 생략 */ }
+  try { localStorage.setItem(COMPARE_KEY, JSON.stringify(compareA)); } catch (e) { /* 저장소를 쓸 수 없으면 생략 */ }
 }
 
 // [지금 구성을 A로 담기]
@@ -62,11 +60,8 @@ const COMPARE_ROWS = [
   { name: '오류', get: x => x.errors, text: (x, v) => `${v}개`, better: -1, diff: d => `${Math.abs(d)}개` },
   { name: '경고', get: x => x.warns, text: (x, v) => `${v}개`, better: -1, diff: d => `${Math.abs(d)}개` },
   { name: '제안', get: x => x.sugs.length, text: (x, v) => `${v}개`, better: -1, diff: d => `${Math.abs(d)}개` },
-  { name: '처리한 요청', get: x => x.traffic && x.traffic.served, text: (x, v) => `${Math.round(v)}/초`, better: 1, diff: d => `${Math.round(Math.abs(d))}/초` },
-  { name: '성공률', get: x => x.traffic && x.traffic.successRate, text: (x, v) => pct(v), better: 1, diff: d => `${Math.round(Math.abs(d) * 100)}%p` },
-  { name: '평균 응답 시간', get: x => x.traffic && x.traffic.served ? x.traffic.latency : null, text: (x, v) => `${Math.round(v)}ms`, better: -1, diff: d => `${Math.round(Math.abs(d))}ms` },
   { name: '월 비용 (대략)', get: x => x.cost, text: (x, v) => usd(v), better: -1, diff: d => usd(Math.abs(d)) },
-  { name: '한 AZ가 멈추면 (성공률)', get: x => x.az && x.az.rate, text: (x, v) => `${pct(v)} (${x.az.label} 장애)`, better: 1, diff: d => `${Math.round(Math.abs(d) * 100)}%p` },
+  { name: 'AZ 하나가 멈추면', get: x => x.az && x.az.cut.length, text: x => x.az.cut.length ? `${x.az.cut.join('·')} 때 끊김` : '버팀', better: -1, diff: d => `${Math.abs(d)}곳` },
 ];
 
 // [비교] 탭 내용. head: 결과 패널 머리 줄
@@ -91,31 +86,20 @@ function renderComparePanel(head) {
   panel.appendChild(ctl);
 
   if (!compareA) {
-    msg.textContent = '두 구성을 같은 기준(판정·트래픽·AZ 장애)으로 비교해요.';
+    msg.textContent = '두 구성을 같은 기준(판정·제안·AZ 장애·비용)으로 비교해요.';
     ctl.appendChild(btn('compare-capture', '지금 구성을 A로 담기', captureCompareA, '지금 캔버스를 비교 기준(A)으로 저장해요', true));
     ctl.insertAdjacentHTML('beforeend', '<span class="compare-help">먼저 지금 구성을 A로 담고, 캔버스를 고치거나 다른 예시·파일을 불러오면 A와 지금(B)을 나란히 비교해요.</span>');
     return;
   }
 
-  msg.textContent = `A(${compareTimeText(compareA.saved)}에 담은 구성)와 지금 캔버스(B)를 비교해요. ${PERF_NOTE}`;
+  msg.textContent = `A(${compareTimeText(compareA.saved)}에 담은 구성)와 지금 캔버스(B)를 비교해요.`;
   ctl.appendChild(btn('compare-capture', '지금 구성을 A로 다시 담기', captureCompareA, '지금 캔버스로 A를 바꿔요'));
   ctl.appendChild(btn('compare-load', 'A 불러오기', restoreCompareA, '캔버스를 A로 바꿔요. [↶ 되돌리기]로 돌아와요'));
-  const rpsBox = document.createElement('span');
-  rpsBox.className = 'compare-rps';
-  rpsBox.append('트래픽 ');
-  COMPARE_RPS.forEach(r => {
-    const b = btn(`compare-rps-${r}`, `${r}`, () => { compareRps = r; saveCompareA(); renderResult(); });
-    b.classList.toggle('active', r === compareRps);
-    rpsBox.appendChild(b);
-  });
-  rpsBox.append(` 요청/초 (${COMPARE_TIME / 60}분 이어진 뒤)`);
-  ctl.appendChild(rpsBox);
 
-  // 계산 (A 요약은 A·트래픽이 그대로면 다시 쓴다)
-  const key = compareA.saved + ':' + compareRps;
-  if (!compareCacheA || compareCacheA.key !== key) compareCacheA = { key, sum: compareSummary(compareA.s, compareRps) };
+  const key = compareA.saved;
+  if (!compareCacheA || compareCacheA.key !== key) compareCacheA = { key, sum: compareSummary(compareA.s) };
   const now = { nodes: state.nodes, containers: state.containers, edges: state.edges };
-  const result = compareConfigs(compareA.s, now, compareRps, compareCacheA.sum);
+  const result = compareConfigs(compareA.s, now, compareCacheA.sum);
   const sa = result.a, sb = result.b;
 
   const table = document.createElement('table');

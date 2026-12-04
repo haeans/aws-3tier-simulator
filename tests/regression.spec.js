@@ -1,4 +1,4 @@
-// 리팩터링 기준선: 여러 구성의 판정·제안·잘한 점·성능 시뮬레이션 결과를 스냅샷 파일과 비교한다
+// 리팩터링 기준선: 여러 구성의 판정·제안·잘한 점·장애 결과를 스냅샷 파일과 비교한다
 // - 코드 구조만 바꾸는 작업 뒤에도 결과가 한 글자도 바뀌지 않았는지 확인하는 용도
 // - 판정을 일부러 바꾼 경우에만 `npx playwright test regression --update-snapshots`로 새로 저장한다
 const { test, expect } = require('@playwright/test');
@@ -56,7 +56,6 @@ function collect() {
     return id.startsWith('v:') ? 'v' : 'edge' + state.edges.findIndex(e => e.id === id);
   };
   const ids = arr => arr.map(key).join(',');
-  const r4 = v => typeof v === 'number' ? +v.toFixed(4) : v;
   function verdictLine(name, detail) {
     const v = validateArchitecture();
     let line = `${name} | ${v.status} | ` +
@@ -70,31 +69,9 @@ function collect() {
     }
     return line;
   }
-  function simLine(r) {
-    const nodes = [...r.nodes.entries()].map(([id, s]) => `${key(id)}:${Object.entries(s).map(([k, v]) => k[0] + r4(v)).join('/')}`).join(' ');
-    const links = r.links.map(l => `${key(l.edgeId)}:${key(l.src)}>${key(l.dst)}:${r4(l.amount)}${l.virtual ? 'v' : ''}`).join(' ');
-    return `rps${r.rps} atk${r.attack}${r.attackBlocked ? 'B' : ''} served${r4(r.served)} ok${r4(r.successRate)} lat${r4(r.latency)}\n    N ${nodes}\n    L ${links}`;
-  }
-  function diag(r) {
-    const busiest = [...r.nodes.entries()].filter(([, s]) => s.capacity).sort((a, b) => b[1].util - a[1].util)[0];
-    const stuck = [...r.nodes.entries()].filter(([, s]) => s.stuck > 0);
-    const blocked = [...r.nodes.entries()].filter(([, s]) => s.blocked && s.load > 0);
-    const d = simDiagnose(r, busiest, stuck, blocked);
-    return d ? `${d.level}: ${d.msg}${d.fix ? ' → ' + d.fix : ''}` : '-';
-  }
-  // 장애 넣고 시간 진행: 15초마다 결과 기록
-  function timeline(name, rps, setup, until = 240) {
-    const f = createFaults();
-    const out = [`# ${name} rps${rps}`];
-    let last = simulateTraffic(rps, simFaultOptions(f));
-    for (let t = 1; t <= until; t++) {
-      if (t === 10) setup(f);
-      stepFaults(f, t, last);
-      last = simulateTraffic(rps, simFaultOptions(f));
-      if (t % 15 === 0) out.push(`  t${t} ${simLine(last)}\n    D ${diag(last)}`);
-    }
-    out.push('  log: ' + f.log.map(l => `${l.t}:${l.text}`).join(' / '));
-    return out.join('\n');
+  function faultLine(name, down) {
+    const r = faultResult(state, down);
+    return `# ${name} ok${r.ok ? 1 : 0} ${r.results.map(x => `${key(x.target.id)}>${x.by ? key(x.by) : '-'}`).join(' ')} cut(${ids(r.egressCut.map(n => n.id))})`;
   }
 
   const out = [];
@@ -140,28 +117,17 @@ function collect() {
     edges: [['pc', 'igw'], ['igw', 'lb'], ['lb', 'ecs'], ['ecs', 'fargate'], ['ecs', 'rds'], ['ecs', 'ecr']] });
   out.push(verdictLine('container-only', true));
 
-  // 2) 성능 시뮬레이션
+  // 2) 장애: 예비 없는 곳, AZ 하나씩, 박스 하나씩
   [['valid', VALID], ['rich', RICH]].forEach(([name, def]) => {
     build(def);
-    [0, 200, 600, 2000].forEach(rps => {
-      const r = simulateTraffic(rps, simFaultOptions(createFaults()));
-      out.push(`# ${name} ${simLine(r)}\n    D ${diag(r)}`);
-    });
-    out.push(`# ${name} attack ${simLine(simulateTraffic(200, simFaultOptions(createFaults()), 500))}`);
+    out.push(`# ${name} spof(${ids(faultSinglePoints(state).map(n => n.id))})`);
+    faultAzResults(state).forEach(r => out.push(faultLine(`${name} ${r.az.label} down`, faultDownSet(state, [], [r.az.id]))));
+    state.nodes.filter(n => FAULT_TYPES.includes(n.type)).forEach(n => out.push(faultLine(`${name} ${key(n.id)} down`, faultDownSet(state, [n.id]))));
   });
-  build(VALID);
-  out.push(timeline('valid ec2#0 down', 200, f => f.down.add(ref('ec2').id)));
-  out.push(timeline('valid rds down', 200, f => f.down.add(ref('rds').id)));
-  out.push(timeline('valid AZ A down', 200, f => f.downAzs.add(state.containers.find(c => c.type === 'az').id)));
-  build({ ...VALID, areas: [['asg', 340, 370, 880, 120]] });
-  out.push(timeline('asgAB surge', 900, () => {}, 600));
-  out.push(timeline('asgAB ec2 down', 400, f => f.down.add(ref('ec2').id)));
-  build(RICH);
-  out.push(timeline('rich AZ B down', 300, f => f.downAzs.add(state.containers.filter(c => c.type === 'az')[1].id)));
   return out.join('\n');
 }
 
-test('리팩터링 기준선: 판정·제안·잘한 점·시뮬레이션 결과가 저장된 스냅샷과 같다', async ({ page }) => {
+test('리팩터링 기준선: 판정·제안·잘한 점·장애 결과가 저장된 스냅샷과 같다', async ({ page }) => {
   const errors = await openApp(page);
   const text = await page.evaluate(`(${collect.toString()})()`);
   expect(text + '\n').toMatchSnapshot('baseline.txt');

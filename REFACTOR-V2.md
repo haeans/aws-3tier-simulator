@@ -214,7 +214,7 @@ function factsDiff(s = state) { /* {rule, v1, facts}[] — 52-1 비교용, 52-2�
 
 - **(원래 계획) 52-2 판정 이전:** 분류표의 "사실" 판정을 `computeFacts` 위로 다시 작성(`js/rules/validation.js`), "생각" 항목은 새 배열 `THINK_RULES`(질문 + 장단점 한 줄 + 문서 링크), "삭제" 제거. 결과 문구 "정상" → "필수 조건 충족". 판정 26 "요청 방향" 삭제(생각해 볼 점으로). EC2 역할·LB 종류는 짐작값을 처음에 채워 두고 판정은 정한 값 기준(설명 패널에서 바꿈). 모든 판정·제안 문구를 핵심만 규칙으로 다시 씀. `regression.spec.js` 스냅샷 새로 만듦. 2.2.0
 - **52-3a 흐름·채점 (2.4.0, 끝):** 흐름 점은 사실 계산기 `link`로 실제로 갈 수 있는 선만. 면접식 문제 채점(entryLb·appDb·appTwoAz·dbStandby·s3Files·ecrPrivate)을 사실 기준으로. 미션은 "선을 그어 보는" 단계 학습이라 선 기준 유지 (직접 정함).
-- **52-3b 장애 탭 (2.5.0):** 장애 넣기 = `computeFacts(s, down)`, 병목 = 경로에서 예비가 없는 박스, 제안 12(NAT를 AZ마다)도 여기서 보임. 숫자 시뮬레이션 제거.
+- **52-3b 장애 탭 (2.5.0, 끝):** js/rules/faults.js(faultResult·faultSinglePoints·faultAzResults) + js/ui/simulate.js 새로. sim-canvas.js·simulateTraffic·장애 시계 삭제, simulation.js는 크기·Auto Scaling 도우미만 (52-4에서 정리). 비교 탭은 "AZ 하나가 멈추면" 칸으로. 직접 정함: 끌 수 있는 박스·병목 후보는 한 AZ(또는 IDC) 안에서 도는 것만 (IGW·LB·Lambda 등 관리형 다중 AZ 서비스는 빼고), 병목 기준은 판정 7과 같음(DB는 모두, 앱 서버는 하나라도). 제안 12는 AZ를 끄면 "밖으로 못 나감"으로 보임.
 - **52-4 숫자 정리:** `simulateTraffic`의 숫자 부분·`js/rules/cost.js` 금액·크기 설정 제거. 비용 요인 표시. 저장 형식 `SAVE_VERSION` 2 + `migrateSaved`에서 없앤 칸 무시. (숫자 시뮬레이션은 52-3b에서 이미 없앰) 2.6.0
 - **52-5 디자인:** 시안(2026-12-03, AWS 다이어그램 스타일)을 실제로: 서비스 = 테두리 없는 아이콘 + 아래 이름·*역할*, 서브넷 채움·그룹 아이콘 태그, AZ 제목 가운데, 얇은 어두운 선, 박스 크기 = 아이콘(선이 닿게), AWS Cloud 틀. 빠진 아이콘(Lambda·API Gateway·SQS·SNS·MGN·DMS·VGW·고객 게이트웨이·AWS Cloud·Region) 확인 → `scripts/setup-icons.js`. 좌표 의존 테스트를 도구 함수로 정리. 2.7.0
 
@@ -308,6 +308,6 @@ function factsDiff(s = state) { /* {rule, v1, facts}[] — 52-1 비교용, 52-2�
 | 52-2a 판정 이전 | 끝 (2.2.0) | refactor/52-v2 |
 | 52-2b 제안·생각 | 끝 (2.3.0) | refactor/52-v2 |
 | 52-3a 흐름·채점 | 끝 (2.4.0) | refactor/52-v2 |
-| 52-3b 장애 탭 | 시작 전 | |
+| 52-3b 장애 탭 | 끝 (2.5.0) | refactor/52-v2 |
 | 52-4 숫자 정리 | 시작 전 | |
 | 52-5 디자인 | 시작 전 | |

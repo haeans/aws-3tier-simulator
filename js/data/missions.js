@@ -133,7 +133,7 @@ const MISSIONS = [
         hint: '이 목표는 자동으로 확인해요. 아직 ✓가 아니면 위쪽 [검증하기]를 눌러 무엇이 오류·경고인지 보고 고쳐 보세요.',
         check: ctx => ctx.verdict().status === 'ok' },
     ],
-    done: '기본 3-Tier 아키텍처를 직접 완성했어요! [검증하기]로 남은 제안을, [성능 시뮬레이션]으로 트래픽을 견디는지 확인해 보세요.',
+    done: '기본 3-Tier 아키텍처를 직접 완성했어요! [검증하기]로 남은 제안을, [장애] 탭으로 AZ가 멈춰도 버티는지 확인해 보세요.',
   },
 
   // ----- 고치기 (42-2): 기본 3-Tier에 실수를 넣은 구성. 근거는 실수마다 EXAMPLE_MISTAKES의 rule -----
@@ -196,6 +196,6 @@ const MISSIONS = [
         hint: ctx => missionSugHint(ctx, 0), check: ctx => !ctx.verdict().suggestions.length },
       MISSION_KEEP_OK,
     ],
-    done: '제안이 하나도 없는 모범 구성을 완성했어요! [성능 시뮬레이션]에서 장애를 넣어 정말 버티는지 확인해 보세요.',
+    done: '제안이 하나도 없는 모범 구성을 완성했어요! [장애] 탭에서 AZ를 꺼 정말 버티는지 확인해 보세요.',
   },
 ];

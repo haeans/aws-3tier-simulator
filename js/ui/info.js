@@ -49,7 +49,6 @@ function renderInfo() {
     `<span class="tt-cat"><span class="cat-dot" style="background:${cat.color}"></span>${cat.label}</span>` +
     `<button class="ip-fold" title="${uiPrefs.infoFolded ? '펼치기' : '접기'}">${uiPrefs.infoFolded ? '▸' : '▾'}</button>` +
     '<button class="ip-close" title="닫기 (Esc)">×</button></div>' +
-    '<div class="ip-sim" id="ip-sim" hidden></div>' +
     roleSection(n) +
     schemeSection(n) +
     sizeSection(n) +
@@ -67,7 +66,6 @@ function renderInfo() {
   $info.querySelector('.ip-fold').addEventListener('click', () => { uiPrefs.infoFolded = !uiPrefs.infoFolded; saveUiPrefs(); renderInfo(); });
   $info.classList.toggle('folded', uiPrefs.infoFolded);
   $info.hidden = false;
-  updateInfoSim();
 }
 
 // ----- 51번: EC2 역할 (웹 서버·앱 서버·점프 서버). 근거 criteria/roles.md -----
@@ -140,7 +138,7 @@ function renderAsgInfo(area) {
     '<div class="ip-head"><span class="ip-name">Auto Scaling 그룹</span><span class="tt-cat">영역</span>' +
     `<button class="ip-fold" title="${uiPrefs.infoFolded ? '펼치기' : '접기'}">${uiPrefs.infoFolded ? '▸' : '▾'}</button>` +
     '<button class="ip-close" title="닫기 (Esc)">×</button></div>' +
-    '<div class="ip-desc">그룹 안 EC2 수를 사용률에 맞춰 자동으로 늘리고 줄여요. 성능 시뮬레이션에서 확인할 수 있어요.</div>' +
+    '<div class="ip-desc">그룹 안 EC2 수를 사용률에 맞춰 자동으로 늘리고 줄여요.</div>' +
     (count
       ? '<div class="ip-set">' +
         field('asgMin', '최소 대수', set.min, count, Math.max(count, ASG_LIMITS.min), '대') +
@@ -225,27 +223,4 @@ function renderEdgeInfo(ed) {
   }));
   $info.classList.toggle('folded', uiPrefs.infoFolded);
   $info.hidden = false;
-}
-
-// 성능 시뮬레이션 중이면 설명 패널 맨 위에 고른 박스의 "지금 상태" (계산할 때마다 이 칸만 다시 그림)
-// 내용: 박스에 마우스를 올릴 때 나오는 설명과 같은 것 + 처리량 제한이 있는 박스는 최근 5분 사용률 그래프
-function updateInfoSim() {
-  const box = document.getElementById('ip-sim');
-  if (!box) return;
-  const n = selectedId && !$info.hidden ? findNode(selectedId) : null;
-  const on = !!n && resultTab === 'sim' && !!simResult;
-  box.hidden = !on;
-  if (!on) { box.innerHTML = ''; return; }
-  const s = simResult.nodes.get(n.id);
-  const detail = simTooltip(n.id) ||
-    (s && s.load ? `<div class="tt-sim"><b>요청 ${fmt(s.load)}/초가 지나가요</b><div>AWS가 알아서 늘려서 처리량 제한이 없어요</div></div>`
-      : '<div class="tt-sim"><b>요청이 지나가지 않아요</b><div>사용자 요청 흐름과 이어져 있지 않거나, 요청을 받지 않는 서비스예요</div></div>');
-  const hasChart = !!(s && s.capacity);
-  box.innerHTML = `<div class="ip-sim-head">지금 상태 <span>${clockText(simT)} · ${simPlaying ? '재생 중' : '멈춤'}</span></div>` + detail +
-    (hasChart ? '<div class="ip-sim-cap">사용률 (최근 5분)</div><svg class="ip-sim-chart" viewBox="0 0 300 70"></svg>' : '');
-  if (hasChart) {
-    const values = simHistory.map(h => (h.util && h.util[n.id] || 0) * 100);
-    const top = Math.max(100, Math.ceil(Math.max(0, ...values) / 50) * 50);
-    drawSimChart(/** @type {SVGElement} */ (box.querySelector('.ip-sim-chart')), values, { max: top, unit: '%', color: '#d97a00' });
-  }
 }

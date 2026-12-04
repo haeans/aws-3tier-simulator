@@ -13,7 +13,7 @@
 | placement | 배치·영역·겹침·스냅·크기 조절·저장·화면 이동 |
 | edges | 연결점 끌기·손잡이·경로 회피·강조 |
 | validation | 판정·제안·흐름 점·결과 클릭 |
-| simulation | 성능 시뮬레이션 계산·탭·사용률 막대 |
+| simulation | 장애 탭 (끄기·예비 없는 곳·이어받음) |
 | mission | 단계별 미션, 학습 패널 |
 | problem | 면접식 설계 문제 |
 | roles | EC2 역할·내부 Load Balancer |
@@ -25,7 +25,7 @@
 | network | 라우팅 테이블·보안 그룹 |
 | facts | 네트워크 사실 계산기 |
 | compare | 구성 두 개 비교 |
-| regression | 기준선 스냅샷 |
+| regression | 기준선 스냅샷 (판정·제안·장애) |
 | visual | 캔버스 화면 기준선 (icons/ 없으면 건너뜀) |
 
 ## 함정
