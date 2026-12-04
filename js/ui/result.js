@@ -65,9 +65,10 @@ let flowView = 'request';   // 'request' 사용자 요청 | 'server' 서버 통�
 const SIDE_TRIP_TYPES = ['route53', 'waf'];
 const INSPECT_TYPES = ['waf'];
 
-// 사용자 박스에서 연결을 따라가며 거리를 매겨 방향을 정한다 (가까운 쪽 → 먼 쪽). 사용자와 이어지지 않은 선은 흐르지 않음.
-// keep: 이번 흐름에 쓸 연결선만 고르는 함수 (캐시에 있는/없는 요청을 따로 그릴 때, 27번)
+// 사용자에게서 거리를 매겨 방향을 정한다. 사실 계산기로 실제로 갈 수 있는 선만 흐른다 (닿지 않는 선은 점 없음).
+// keep: 이번 흐름에 쓸 선만 고르는 함수 (캐시에 있는/없는 요청을 따로 그릴 때)
 function computeFlow(nodeLevels, keep = null) {
+  const facts = computeFacts(state);
   const isSide = id => SIDE_TRIP_TYPES.includes(findNode(id).type);
   const adj = new Map(state.nodes.map(n => [n.id, []]));
   // 25번: 요청 선만 흐른다 (서버 통신·복제·설정 관계는 흐름 점 없음). WAF는 설정 관계지만 검사 반짝임으로 남긴다
@@ -83,8 +84,7 @@ function computeFlow(nodeLevels, keep = null) {
   for (let i = 0; i < queue.length; i++) {
     const from = findNode(queue[i]);
     adj.get(queue[i]).forEach(nb => {
-      // 51번: 요청은 앱 서버에서 웹 서버로 되돌아가지 않는다 (그런 선은 점 없이 판정 26이 알림)
-      if (!dist.has(nb) && requestCanGo(from, findNode(nb))) { dist.set(nb, dist.get(queue[i]) + 1); queue.push(nb); }
+      if (!dist.has(nb) && facts.link(from.id, nb)) { dist.set(nb, dist.get(queue[i]) + 1); queue.push(nb); }
     });
   }
   const levelOf = (x, y) => {
@@ -105,6 +105,7 @@ function computeFlow(nodeLevels, keep = null) {
     }
     if (!dist.has(e.from) || !dist.has(e.to)) return;
     const reverse = dist.get(e.to) < dist.get(e.from);
+    if (!facts.link(reverse ? e.to : e.from, reverse ? e.from : e.to)) return;
     flow.push({ id: e.id, reverse, roundTrip: false, inspect: false, level, src: reverse ? e.to : e.from, dst: reverse ? e.from : e.to, start: 0, dur: FLOW_HOP[level] });
   });
   // 박스마다 들렀다 오는 시간 (여러 곳이면 동시에 다녀옴)
@@ -499,7 +500,7 @@ function renderResult() {
       '<span class="flow-view">' + [['request', '사용자 요청'], ['server', '서버 통신']].map(([v, t]) =>
         `<button class="btn${flowView === v ? ' on' : ''}" data-view="${v}">${t}</button>`).join('') + '</span>' +
       '<span class="flow-mark"><i class="fill"></i>가는 요청 <i class="hollow"></i>돌아오는 응답</span> ·' +
-      `<span><i style="background:${FLOW_COLOR.ok}"></i>정상</span>` +
+      `<span><i style="background:${FLOW_COLOR.ok}"></i>문제 없음</span>` +
       `<span><i style="background:${FLOW_COLOR.warn}"></i>병목(느림)</span>` +
       `<span><i style="background:${FLOW_COLOR.error}"></i>오류(거의 멈춤)</span>` +
       '<span class="edge-legend">' + Object.entries(EDGE_KINDS).filter(([, v]) => (!v.hybrid || state.containers.some(c => c.type === 'idc')) && (!v.bastion || state.nodes.some(n => isBastion(n)))).map(([k, v]) => `<span class="k-${k}"><b></b>${v.name}</span>`).join('') + '</span>' +

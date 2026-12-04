@@ -1074,3 +1074,18 @@ test('40번: 해설 문구의 근거 주소는 모두 AWS 공식 문서이고, �
   r.refs.forEach(u => expect(u).toMatch(/^https:\/\/docs\.aws\.amazon\.com\/.+\.html$/));
   expect(r.unknownTypes).toEqual([]);
 });
+
+test('흐름 점은 사실 경로만: 사용자—프라이빗 EC2 선에는 점이 없고, 범례는 "문제 없음"', async ({ page }) => {
+  await openApp(page);
+  await page.evaluate(() => loadExample('basic'));
+  await connect(page, 'pc', 'ec2');
+  await page.click('#btn-validate');
+  const r = await page.evaluate(() => {
+    const T = id => findNode(id).type;
+    const ed = state.edges.find(e => [T(e.from), T(e.to)].sort().join() === 'ec2,pc');
+    return { direct: validation.flow.some(f => f.id === ed.id), lbEc2: validation.flow.filter(f => T(f.src) === 'lb' && T(f.dst) === 'ec2').length };
+  });
+  expect(r.direct).toBe(false);
+  expect(r.lbEc2).toBe(2);
+  await expect(page.locator('.flow-legend')).toContainText('문제 없음');
+});
