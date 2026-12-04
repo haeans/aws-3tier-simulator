@@ -7,6 +7,7 @@
  *   down: Set<string> }} Facts */
 
 const FACT_EDGE_SKIP = ['relation', 'replication'];
+const FACT_OFF_PATH = ['route53', 'waf'];   // 요청이 지나가는 길이 아니라 들르는 곳·입구에 붙는 규칙
 const FACT_INTERNET_SIDE = ['igw', 'cloudfront', 'dbadmin', ...USER_TYPES];
 
 // 'out' = 인터넷·VPC 밖 AWS 서비스, 'vpc', 'idc'
@@ -76,7 +77,7 @@ function computeFacts(s = state, down = new Set()) {
   const addArc = (a, b, edge, kind) => adj.get(a).push({ to: b, edge, kind });
   s.edges.forEach(e => {
     const a = findNode(e.from, s), b = findNode(e.to, s);
-    if (!a || !b || PERF_OFF_PATH.includes(a.type) || PERF_OFF_PATH.includes(b.type)) return;
+    if (!a || !b || FACT_OFF_PATH.includes(a.type) || FACT_OFF_PATH.includes(b.type)) return;
     const { kind, dir } = edgeInfoIn(e, s);
     if (FACT_EDGE_SKIP.includes(kind) || !upIds.has(a.id) || !upIds.has(b.id)) return;
     const oneWay = ['egress', 'admin'].includes(kind) && dir !== 0;

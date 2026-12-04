@@ -74,13 +74,6 @@ function buildNodeEl(node) {
   el.dataset.id = node.id;
 
   fillServiceBox(el, svc);
-  // 46번: 크기가 보통이 아니면 박스 아래쪽에 작은 글씨로 (그림만 봐도 설정이 보이게)
-  if (sizeGroupOf(node.type) && nodeSize(node) !== 'medium') {
-    const tag = document.createElement('div');
-    tag.className = 'node-size';
-    tag.textContent = SIZE_NAMES[nodeSize(node)];
-    el.appendChild(tag);
-  }
   // 51번: 역할이 섞인 구성(웹·점프 서버가 있음)이면 EC2마다 역할 이름표 (웹·앱·점프)
   const role = serverRoleOf(node);
   if (role && state.nodes.some(m => ['web', 'bastion'].includes(serverRoleOf(m)))) {
@@ -98,7 +91,7 @@ function buildNodeEl(node) {
     tag.title = `내부 Load Balancer${node.scheme ? '' : ' (자동으로 짐작했어요. 박스를 누르면 바꿀 수 있어요)'}`;
     el.appendChild(tag);
   }
-  attachTooltip(el, () => simTooltip(node.id) + serviceTooltip(svc));   // 시뮬레이션 중이면 사용률 설명을 맨 위에
+  attachTooltip(el, () => simTooltip(node.id) + serviceTooltip(svc));   // 장애 탭이면 장애 표시를 맨 위에
 
   const del = document.createElement('div');
   del.className = 'del';

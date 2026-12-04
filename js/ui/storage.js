@@ -3,7 +3,7 @@
 
 // ----- 저장 / 불러오기 (브라우저 localStorage) -----
 const STORAGE_KEY = 'aws-3tier-simulator:v1';
-const SAVE_VERSION = 1;   // 저장 형식 번호 (형식을 바꿀 때만 올리고 migrateSaved에 고치는 단계를 더한다)
+const SAVE_VERSION = 2;   // 저장 형식 번호 (형식을 바꿀 때만 올리고 migrateSaved에 고치는 단계를 더한다)
 let lastSaved = null;
 const IS_GALLERY = location.hash === '#gallery';   // 개발용 갤러리: 사용자 작업을 덮어쓰지 않게 저장하지 않는다
 let savedScroll = null;   // 불러온 스크롤 위치 (시작 시 한 번 적용)
@@ -51,8 +51,13 @@ function migrateSaved(s, version) {
     removed = list(s.nodes).filter(n => n && n.type === 'autoscaling').length;
   }
   // 알 수 없는 항목은 버린다 (없어진 서비스·영역, 양 끝이 없는 연결선)
-  const nodes = list(s.nodes).filter(n => n && SVC_MAP[n.type]);
-  const containers = list(s.containers).filter(c => c && AREA_MAP[c.type]);
+  let nodes = list(s.nodes).filter(n => n && SVC_MAP[n.type]);
+  let containers = list(s.containers).filter(c => c && AREA_MAP[c.type]);
+  if (version < 2) {
+    // 없앤 설정(박스 크기, Auto Scaling 최소·최대·목표)은 예전 파일에 있어도 버린다
+    nodes = nodes.map(({ size, ...n }) => n);
+    containers = containers.map(({ asgMin, asgMax, asgTarget, ...c }) => c);
+  }
   const nodeIds = new Set(nodes.map(n => n.id));
   const edges = list(s.edges).filter(ed => ed && nodeIds.has(ed.from) && nodeIds.has(ed.to));
   return { nodes, containers, edges, removedAsgBoxes: removed };

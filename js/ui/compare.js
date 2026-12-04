@@ -60,7 +60,6 @@ const COMPARE_ROWS = [
   { name: '오류', get: x => x.errors, text: (x, v) => `${v}개`, better: -1, diff: d => `${Math.abs(d)}개` },
   { name: '경고', get: x => x.warns, text: (x, v) => `${v}개`, better: -1, diff: d => `${Math.abs(d)}개` },
   { name: '제안', get: x => x.sugs.length, text: (x, v) => `${v}개`, better: -1, diff: d => `${Math.abs(d)}개` },
-  { name: '월 비용 (대략)', get: x => x.cost, text: (x, v) => usd(v), better: -1, diff: d => usd(Math.abs(d)) },
   { name: 'AZ 하나가 멈추면', get: x => x.az && x.az.cut.length, text: x => x.az.cut.length ? `${x.az.cut.join('·')} 때 끊김` : '버팀', better: -1, diff: d => `${Math.abs(d)}곳` },
 ];
 
@@ -86,7 +85,7 @@ function renderComparePanel(head) {
   panel.appendChild(ctl);
 
   if (!compareA) {
-    msg.textContent = '두 구성을 같은 기준(판정·제안·AZ 장애·비용)으로 비교해요.';
+    msg.textContent = '두 구성을 같은 기준(판정·제안·AZ 장애)으로 비교해요.';
     ctl.appendChild(btn('compare-capture', '지금 구성을 A로 담기', captureCompareA, '지금 캔버스를 비교 기준(A)으로 저장해요', true));
     ctl.insertAdjacentHTML('beforeend', '<span class="compare-help">먼저 지금 구성을 A로 담고, 캔버스를 고치거나 다른 예시·파일을 불러오면 A와 지금(B)을 나란히 비교해요.</span>');
     return;
@@ -143,7 +142,6 @@ function renderComparePanel(head) {
     diff.appendChild(p);
   };
   line('박스 (A → B)', result.boxes.map(x => `${x.b > x.a ? '+' : '−'}${x.name} ${Math.abs(x.b - x.a)}개`));
-  line('설정 (A → B)', result.settings);
   line('B에서 사라진 제안', result.sugGone.map(x => x.title), 'better');
   line('B에 새로 생긴 제안', result.sugNew.map(x => x.title), 'worse');
   panel.appendChild(diff);

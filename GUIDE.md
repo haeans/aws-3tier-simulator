@@ -88,15 +88,9 @@
 - 판정 22(원본·대상 없음), 23(DMS 서브넷 AZ 2개 미만), 제안 22(MGN이 앱 서버와 같은 서브넷). 보안 그룹·비용에도 반영
 - 예시 "옮기는 중 (MGN·DMS)". [비교] 탭에 "옮기기 전"을 담아 두고 비교해 볼 수 있다
 
-### 비용 (v1.64, 47번)
-- 결과 패널 [비용] 탭: 대략적인 월 비용 합계와 항목별 내역 (서울 온디맨드 × 730시간, 2026-11-13 확인한 AWS 공식 가격). 항목마다 [가격 ↗] 링크
-- 사용량 요금(CloudFront·S3 등)·저장 공간·데이터 전송은 합계에 넣지 않고 따로 적는다. Auto Scaling은 최소 대수 기준
-- [비교] 탭 "월 비용 (대략)" 줄, 서버·DB 설정 칸에 "1대 월 약 $…"
-
-### 간단한 설정값 (v1.63, 46번)
-- 서버(EC2·컨테이너)·DB(RDS 종류)를 고르면 설명 패널 맨 위 "설정" 칸에서 크기 [작게][보통][크게]. 처리량이 ½·1·2배 (가정)
-- Auto Scaling 그룹 영역을 고르면 최소·최대 대수와 목표 사용률. (비용 계산에 쓰임, 52-4에서 정리)
-- 보통이 아닌 크기는 박스 아래에 작은 글씨로. [비교] 탭 "달라진 점"에 설정 차이 줄
+### 비용 (52-4)
+- 결과 패널 [비용] 탭: 비용이 드는 곳(박스 종류·개수)과 요금 방식 한 줄, 가격 문서 링크, AWS Pricing Calculator 링크. 금액은 계산하지 않는다 (결정 2)
+- 아래에 "쓴 만큼"(API Gateway·Lambda·S3 등), "무료"(IGW·ECS), "회사 비용"(IDC 장비)
 
 ### 라우팅 테이블·보안 그룹 (v1.62, 45번)
 - 서브넷을 누르면 설명 패널에 라우팅 테이블, 박스를 누르면 설명 패널 맨 아래에 보안 그룹(들어오는 규칙). 그린 서브넷·박스·선으로 자동 계산 (입력 없음)
@@ -173,8 +167,7 @@ aws-3tier-simulator/
 │   │   ├─ services.js        카테고리, 서비스 목록(SERVICES), 역할별 종류(USER_TYPES·APP_TYPES·RDS_TYPES), 영역 목록(AREAS), 설명 문구
 │   │   ├─ guide.js           설명 패널 내용 (SERVICE_GUIDE: 연결 상대·오가는 요청·연결하면 안 되는 상대)
 │   │   ├─ references.js      출처·근거 (PILLARS: Well-Architected 기준, SERVICE_DOCS: 서비스별 공식 문서)
-│   │   ├─ performance.js     성능 시뮬레이션 가정값 (PERF: 용량·지연·엣지 응답, PERF_ROUTES: 요청을 넘기는 방식, PERF_SIDE_ROUTES: 옆길(캐시·Replica), PERF_GUARDS·PERF_OFF_PATH, 근거 문서)
-│   │   ├─ cost.js            월 비용 가격표 (COST_PRICE: 서울 온디맨드 시간·월 요금, 사용량 요금·무료 목록. 근거 criteria/cost.md)
+│   │   ├─ cost.js            요금 방식 (COST_HOW: 박스 종류별 한 줄 + 가격 문서, COST_LINK: IDC 연결)
 │   │   ├─ examples.js        예시 구성 (EXAMPLES 메뉴 목록, EXAMPLE_BASIC·EXAMPLE_HA·EXAMPLE_CONTAINER, 하이브리드·마이그레이션·서버리스(EXAMPLE_SERVERLESS·EXAMPLE_SERVERLESS_VPC), 고쳐 보세요용 EXAMPLE_MISTAKES)
 │   │   ├─ flow-steps.js      흐름 단계 해설 문구 (FLOW_STEP_TEXT: 박스 종류·구간 성격별 한 줄 + 네트워크 한 줄 + 근거 문서)
 │   │   ├─ problems.js        면접식 설계 문제 (PROBLEMS: 상황·요구 사항(역할 목록)·모범 답안·설계 이유, PROBLEM_ROLES: 역할(이름·이유·조건))
@@ -185,9 +178,8 @@ aws-3tier-simulator/
 │   │   ├─ context.js         판정·제안·시뮬레이션 공용 조회 도구 (buildContext, azOf, asgMembersOf, linkedNodes 등). 구성 s를 인자로 받음 (R3)
 │   │   ├─ validation.js      VALIDATION_RULES(판정 24개, 20·21은 48번 IDC, 22·23은 49번 마이그레이션, 24는 50번 서버리스), 검증 실행 validateArchitecture
 │   │   ├─ suggestions.js     SUGGESTION_RULES(kind 'think' 생각해 볼 점 21개 + 'remove' 제거 3개)
-│   │   ├─ simulation.js      크기·Auto Scaling 설정값 도우미 (52-4에서 정리)
 │   │   ├─ faults.js          장애 계산 (faultResult·faultSinglePoints·faultAzResults)
-│   │   ├─ cost.js            월 비용 costOf(구성)·nodeMonthlyCost(박스) (가격표 js/data/cost.js, 근거 criteria/cost.md)
+│   │   ├─ cost.js            비용이 드는 곳 costOf(구성)
 │   │   ├─ (validation.js에 48번 판정 20·21과 옮기기 전 구성 ONPREM_RULES·isOnpremOnly, 49번 판정 22·23, 50번 판정 24·hasServerlessEntry. suggestions.js에 제안 21~24)
 │   │   ├─ facts.js           네트워크 사실 계산기 computeFacts(s, down)·factsWithoutAz (52번 v2, 근거 criteria/network.md)
 │   │   ├─ network.js         네트워크 ② 라우팅 테이블 networkRouteTable(서브넷)·보안 그룹 networkSecurityGroup(박스) 계산 (구성 s를 인자로)
@@ -206,7 +198,7 @@ aws-3tier-simulator/
 │   │   ├─ simulate.js        UI-11 장애 탭 (박스·AZ 끄기, 캔버스 표시)
 │   │   ├─ examples.js        UI-13 [불러오기 ▾] 메뉴·기본 틀(loadTemplate)·구성 데이터 놓기(loadSpec)·예시 불러오기·전체 보기(fitView)
 │   │   ├─ mission.js         UI-15 [미션] 탭: 목록·목표 체크·힌트·진행 저장 (학습 패널 안에 그림)
-│   │   ├─ cost.js            UI-19 결과 패널 [비용] 탭: 합계·내역·가격 링크·별도 요금 안내
+│   │   ├─ cost.js            UI-19 결과 패널 [비용] 탭: 요금 방식 표·가격 링크
 │   │   ├─ compare.js         UI-18 결과 패널 [비교] 탭: A로 담기·비교 표·달라진 점·A 불러오기 (A는 브라우저에 저장)
 │   │   ├─ problem.js         UI-17 [문제] 탭: 목록·[제출] 채점 결과·모범 답안 불러오기·진행 저장
 │   │   └─ learn.js           UI-16 오른쪽 학습 패널: [미션]·[문제] 탭, 열기·닫기(openLearn·renderLearn)
@@ -522,26 +514,12 @@ index.html 아래쪽의 `<script>` 순서대로 읽는다. (data → model → r
   NAT가 없을 때는 경고가 아니라 "없음" (컨테이너 예시처럼 VPC Endpoints만으로 정상인 구성이 있어서. 경고 여부는 판정이 정한다)
 - 라우팅 테이블은 서브넷마다 하나로 보여 준다 (실제로는 여러 서브넷이 하나를 같이 쓸 수 있다). NAT 경로는 그린 선(서버—NAT)을 따른다
 
-### 간단한 설정값 (46번, 2026-11-13, v1.63)
-- 사용자 결정: 서버 크기·DB 크기·Auto Scaling 최소·최대 세 가지만. RDS 퍼블릭 액세스(판정에 영향)는 53번 보안 깊이에서
-- 저장: 박스의 size('small'|'large', 보통이면 저장하지 않음), Auto Scaling 그룹 영역의 asgMin·asgMax·asgTarget(%). 값이 없거나 알 수 없으면 기본값이라
-  예전 저장·파일·예시·미션·문제·기준선 테스트 결과가 그대로다 (26번 연결선 kind와 같은 방식)
-- 숫자 (직접 정함, 가정): 배수 ½·1·2, 예시 이름 t3.small/medium/large·db.t3.*. 실제 성능 비율과 같지 않다고 화면에 적는다
-- Auto Scaling 최소는 그룹 안 EC2 박스 수 이상 (박스 하나 = 서버 1대 이상이라). 최소가 박스 수보다 크면 시작할 때 남는 대수를 박스에 돌아가며 띄운다
-- 그룹 안 서버 크기가 섞이면 1대 처리량은 살아 있는 서버의 평균으로 본다 (목표 추적 계산)
-- RDS Multi-AZ를 설정으로 만들지 않는다: 이미 RDS Standby 박스로 표현하고 있어 같은 것을 두 가지로 하게 된다
-- 판정·제안은 설정을 보지 않는다 (크기는 성능 문제라 규칙 근거가 없음)
+### 간단한 설정값 (46번) — 52-4에서 삭제
+- 서버·DB 크기, Auto Scaling 최소·최대·목표는 숫자 시뮬레이션·금액과 함께 없앴다 (결정 3). 예전 저장의 그 칸은 migrateSaved가 버린다.
 
-### 비용 (47번, 2026-11-13, v1.64)
-- 사용자 결정: 서울 지역 AWS 공식 가격 바탕 (점수 같은 가정값이 아니라 실제 달러). 조사 날짜와 "대략, 실제와 다를 수 있음"을 화면에 적는다. 보여 주는 곳은 결과 패널 [비용] 탭
-- 근거 조사 방법 (직접 정함): AWS 가격 페이지는 숫자를 화면에서 불러오므로, 그 페이지가 쓰는 공식 가격 데이터(Price List Bulk API·b0.p.awsstatic.com)를 직접 받아 확인했다.
-  값과 데이터 위치는 criteria/cost.md. 가격이 바뀌면 그 파일과 js/data/cost.js를 함께 고친다
-- 월 = 730시간. 시간 요금이 있는 박스만 합계에 넣고, 사용량에 따라 붙는 요금(요청 수·데이터 양)은 금액 없이 이름만 적는다 (요청 수를 입력받지 않아서)
-- RDS Standby 박스 = Multi-AZ로 늘어난 몫 (Multi-AZ 요금은 Single-AZ의 정확히 2배라 같은 크기 1대 값)
-- 가정으로 정한 것: Fargate 작업 크기(작게 0.25 vCPU·0.5 GB / 보통 0.5·1 / 크게 1·2), 인터페이스 엔드포인트는 이은 서비스마다 AZ 2곳,
-  WAF는 웹 ACL 1개 + 규칙 1개, Client VPN은 서브넷 연결 1개, ElastiCache는 Redis cache.t3.medium 1노드, RDS는 MySQL
-- Auto Scaling 그룹은 최소 대수로 계산한다 (평소 상태. 시뮬레이션에서 늘어나는 대수는 시간마다 달라서)
-- 판정이 오류인 구성도 비용은 계산한다 (박스가 있으면 요금은 나오므로). 판정·제안은 비용을 보지 않는다
+### 비용 (47번) — 52-4에서 요금 방식만
+- 금액은 지역·사용량에 따라 크게 달라 "대략"도 오해를 부른다 (결정 2). 요금이 붙는 방식만 보여 주고 계산은 AWS Pricing Calculator로 보낸다.
+- 근거 문서 주소는 criteria/cost.md (C1~C17). 그 파일의 숫자는 확인 기록으로 남긴다.
 
 ### IDC(온프레미스)·하이브리드 연결 (48번, 2026-11-13, v1.65~)
 - 사용자 결정: IDC 영역 + 온프레미스 서버·DB + 연결까지 표현한다 (옮기기 전 구성도 그리고 계산해 49번 전후 비교로 잇기 위해). VPN·Direct Connect는 박스가 아니라 선 종류

@@ -20,8 +20,7 @@
 | serverless | 서버리스 |
 | migration | MGN·DMS |
 | hybrid | IDC·VPN/Direct Connect |
-| cost | 비용 |
-| settings | 서버·DB 크기·Auto Scaling 설정 |
+| cost | 비용이 드는 곳·[비용] 탭·예전 설정 칸 버리기 |
 | network | 라우팅 테이블·보안 그룹 |
 | facts | 네트워크 사실 계산기 |
 | compare | 구성 두 개 비교 |

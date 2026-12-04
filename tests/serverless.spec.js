@@ -146,13 +146,12 @@ test('WAF: CloudFront와 API Gateway에 WAF 하나를 함께 붙이면 제안 13
   expect(v.actions.find(a => a.includes('따로'))).toContain('CloudFront용 WAF와 API Gateway용 WAF를 따로 둬요');
 });
 
-test('비용: RDS Proxy는 이어진 DB vCPU(2개) × $0.018/시간, Lambda·API Gateway는 사용량 요금(별도)', async ({ page }) => {
+test('비용: RDS Proxy는 이어진 DB vCPU 수 × 시간, Lambda·API Gateway는 쓴 만큼', async ({ page }) => {
   await openApp(page);
   const c = await page.evaluate(() => { loadExample('serverless-vpc'); return costOf(); });
-  const proxy = c.rows.find(r => r.name.startsWith('RDS Proxy'));
-  expect(proxy.name).toBe('RDS Proxy (DB vCPU 2개)');
-  expect(proxy.monthly).toBeCloseTo(0.018 * 2 * 730, 5);
+  const proxy = c.rows.find(r => r.name === 'RDS Proxy');
+  expect(proxy.how).toBe('이어진 DB의 vCPU 수 × 시간');
   expect(c.usage).toEqual(['API Gateway', 'Lambda']);
   await page.locator('#result .tab[data-tab="cost"]').click();
-  await expect(page.locator('#result')).toContainText('RDS Proxy (DB vCPU 2개)');
+  await expect(page.locator('#result')).toContainText('이어진 DB의 vCPU 수 × 시간');
 });

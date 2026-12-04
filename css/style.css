@@ -693,14 +693,11 @@ body.result-resizing, body.result-resizing * { cursor: ns-resize !important; use
 .compare-diff { display: grid; gap: 2px; }
 .compare-diff b { display: inline-block; min-width: 140px; color: var(--muted); font-weight: 700; }
 /* 설정값 (46번): 설명 패널 "설정" 칸, 박스 아래 크기 글씨 */
-.ip-set, .ip-role-box { margin: 6px 0 8px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: #f7f9fb; display: grid; gap: 4px; }
+.ip-role-box { margin: 6px 0 8px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: #f7f9fb; display: grid; gap: 4px; }
 .ip-set-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; }
 .ip-seg { display: inline-flex; gap: 2px; }
 .ip-seg .btn { padding: 1px 8px; font-size: 12px; }
-.ip-num { width: 56px; font: inherit; padding: 1px 4px; border: 1px solid var(--line); border-radius: 4px; }
-.ip-set-hint, .ip-role-hint { font-size: 11px; color: var(--muted); }
-.node-size { position: absolute; left: 50%; transform: translateX(-50%); bottom: -16px; padding: 0 4px; border-radius: 4px; background: #fff; border: 1px solid #f3c58f;
-  font-size: 10px; line-height: 13px; font-weight: 700; color: #c45500; white-space: nowrap; pointer-events: none; }
+.ip-role-hint { font-size: 11px; color: var(--muted); }
 /* 51번: EC2 역할 이름표 (왼쪽 위). 웹 = 파랑, 앱 = 초록, 점프 = 주황 (관리 접속 선과 같은 색) */
 .node-role { position: absolute; top: -9px; left: 20px; padding: 0 5px; border-radius: 8px; font-size: 10.5px; line-height: 16px; font-weight: 700; color: #fff; pointer-events: auto; }
 .node-role.r-web { background: #1a73e8; }
@@ -720,9 +717,7 @@ body.result-resizing, body.result-resizing * { cursor: ns-resize !important; use
 .ip-net-note { margin-top: 4px; font-size: 11px; color: var(--muted); }
 /* [비용] 탭 (47번) */
 .cost-panel { margin-top: 8px; display: grid; gap: 8px; }
-.cost-total { color: var(--text); font-size: 14px; }
 .cost-table td a { font-size: 12px; color: var(--select); }
-.cost-row-note { display: block; font-size: 11px; color: var(--muted); }
 .cost-table tr.cost-sum td { font-weight: 700; border-top: 2px solid var(--line); }
 .cost-note { color: var(--muted); }
 .cost-notes b { min-width: 110px; }

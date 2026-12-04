@@ -1,46 +1,34 @@
 // @ts-check
-// js/data/cost.js — 월 비용 가격표 (47번)
+// js/data/cost.js — 비용이 드는 곳과 요금 방식 (금액은 넣지 않음, 결정 2). 근거: criteria/cost.md
 
-/* ---------------------------------------------------------
-   서울(ap-northeast-2) 온디맨드 가격, 미국 달러. 근거: criteria/cost.md (C1~C12, 2026-11-13 확인)
-   - hour: 시간 요금(달러/시간) → 월 = × COST_HOURS / month: 고정 월 요금
-   - 저장 공간·데이터 전송·요청 수 같은 사용량 요금은 넣지 않는다 (화면에 "별도"로 적는다)
-   - 크기별 값은 46번 박스 크기(small·medium·large)에 맞춘다
-   --------------------------------------------------------- */
-const COST_HOURS = 730;          // 한 달 = 730시간 (AWS 가격 계산에 흔히 쓰는 값)
-const COST_CHECKED = '2026-11-13';
-const COST_REGION = '서울';
+const COST_CALCULATOR = 'https://calculator.aws/';
 
-const COST_PRICE = {
-  ec2:  { hour: { small: 0.026, medium: 0.052, large: 0.104 }, label: { small: 't3.small', medium: 't3.medium', large: 't3.large' },
-    doc: 'https://aws.amazon.com/ec2/pricing/on-demand/' },                                    // C1
-  rds:  { hour: { small: 0.052, medium: 0.104, large: 0.208 }, label: { small: 'db.t3.small', medium: 'db.t3.medium', large: 'db.t3.large' },
-    doc: 'https://aws.amazon.com/rds/mysql/pricing/' },                                         // C2 (Single-AZ. Multi-AZ는 2배)
-  elasticache: { hour: 0.099, label: 'cache.t3.medium · Redis', doc: 'https://aws.amazon.com/elasticache/pricing/' },   // C3
-  nat:  { hour: 0.059, label: '게이트웨이', doc: 'https://aws.amazon.com/vpc/pricing/' },                         // C4
-  lb:   { hour: 0.0225, label: 'ALB', doc: 'https://aws.amazon.com/elasticloadbalancing/pricing/' },   // C5
-  vpce: { hour: 0.013, label: '인터페이스', doc: 'https://aws.amazon.com/privatelink/pricing/' },   // C6
-  clientvpn: { hour: 0.10, label: '서브넷 연결 1개', doc: 'https://aws.amazon.com/vpn/pricing/' },                   // C7
-  // C8: Fargate vCPU·메모리 시간 요금. 작업 크기는 가정 (박스 1개 = 작업 1개)
-  fargate: { vcpu: 0.04656, gb: 0.00511, size: { small: [0.25, 0.5], medium: [0.5, 1], large: [1, 2] },
-    doc: 'https://aws.amazon.com/fargate/pricing/' },
-  eks:  { hour: 0.10, label: '클러스터', doc: 'https://aws.amazon.com/eks/pricing/' },                               // C9
-  waf:  { month: 6, label: '웹 ACL + 규칙 1개', doc: 'https://aws.amazon.com/waf/pricing/' },                    // C10 ($5 + $1)
-  route53: { month: 0.5, label: '호스팅 영역', doc: 'https://aws.amazon.com/route53/pricing/' },                 // C11
-  // 48번: IDC ↔ VPC 연결 (고객 게이트웨이—VGW 선 하나마다)
-  // 49번: 마이그레이션
-  dms: { hour: 0.112, label: 'dms.t3.medium', doc: 'https://aws.amazon.com/dms/pricing/' },                         // C15 (Single-AZ)
-  mgn: { hour: 0.042, label: '원본 서버 1대 복제', doc: 'https://aws.amazon.com/application-migration-service/pricing/' },   // C16 (서버마다 무료 복제 시간이 있음)
-  vpn: { hour: 0.05, label: 'Site-to-Site VPN 연결', doc: 'https://aws.amazon.com/vpn/pricing/' },                 // C13
-  // 50번: RDS Proxy는 이어진 DB 인스턴스의 vCPU마다 시간 요금 (db.t3 small·medium·large는 모두 2 vCPU)
-  rdsproxy: { vcpuHour: 0.018, vcpu: 2, doc: 'https://aws.amazon.com/rds/proxy/pricing/' },   // C17
-  dx:  { hour: 0.30, label: 'Direct Connect 1Gbps 전용 포트', doc: 'https://aws.amazon.com/directconnect/pricing/' },   // C14 (포트 속도는 가정)
+// 시간·월 요금이 붙는 박스: 요금 방식 한 줄 + 가격 문서
+const COST_HOW = {
+  ec2: { how: '켜 둔 시간만큼 (서버 크기에 따라)', doc: 'https://aws.amazon.com/ec2/pricing/on-demand/' },                   // 근거: C1
+  rds: { how: '켜 둔 시간 + 저장 공간', doc: 'https://aws.amazon.com/rds/mysql/pricing/' },                                    // 근거: C2
+  'rds-standby': { how: 'Multi-AZ라 DB 요금이 약 2배', doc: 'https://aws.amazon.com/rds/mysql/pricing/' },
+  'rds-replica': { how: '복제본마다 DB 요금이 하나 더', doc: 'https://aws.amazon.com/rds/mysql/pricing/' },
+  elasticache: { how: '노드마다 켜 둔 시간', doc: 'https://aws.amazon.com/elasticache/pricing/' },                          // 근거: C3
+  nat: { how: 'NAT마다 시간 + 지나간 데이터 양', doc: 'https://aws.amazon.com/vpc/pricing/' },                                // 근거: C4
+  lb: { how: '켜 둔 시간 + 처리량(LCU)', doc: 'https://aws.amazon.com/elasticloadbalancing/pricing/' },                       // 근거: C5
+  vpce: { how: '인터페이스형은 AZ마다 시간 + 데이터 (S3·DynamoDB 게이트웨이형은 무료)', doc: 'https://aws.amazon.com/privatelink/pricing/' },   // 근거: C6
+  clientvpn: { how: '연결한 서브넷마다 시간 + 접속 시간', doc: 'https://aws.amazon.com/vpn/pricing/' },                        // 근거: C7
+  fargate: { how: '작업의 vCPU·메모리 × 실행 시간', doc: 'https://aws.amazon.com/fargate/pricing/' },                         // 근거: C8
+  eks: { how: '클러스터마다 시간 (서버·Fargate 요금은 따로)', doc: 'https://aws.amazon.com/eks/pricing/' },                    // 근거: C9
+  waf: { how: '웹 ACL·규칙마다 월 요금 + 요청 수', doc: 'https://aws.amazon.com/waf/pricing/' },                              // 근거: C10
+  route53: { how: '호스팅 영역마다 월 요금 + 질의 수', doc: 'https://aws.amazon.com/route53/pricing/' },                        // 근거: C11
+  dms: { how: '복제 인스턴스 시간 (옮기는 동안만)', doc: 'https://aws.amazon.com/dms/pricing/' },                              // 근거: C15
+  mgn: { how: '원본 서버마다 복제 시간 (처음 일정 기간은 무료)', doc: 'https://aws.amazon.com/application-migration-service/pricing/' },   // 근거: C16
+  rdsproxy: { how: '이어진 DB의 vCPU 수 × 시간', doc: 'https://aws.amazon.com/rds/proxy/pricing/' },                         // 근거: C17
 };
-const COST_VPCE_AZS = 2;                                           // 인터페이스 엔드포인트는 AZ마다 요금 (가정: 기본 틀의 AZ 2곳)
-const COST_VPCE_IFACE = ['ecr', 'cloudwatch', 'sessionmanager'];   // 인터페이스형으로 잇는 서비스 (S3·DynamoDB는 게이트웨이형 = 무료)
-// 금액을 넣지 않는 것 (C12)
-const COST_FREE = ['igw', 'ecs'];
-const COST_ONPREM = ['onprem-server', 'onprem-db', 'cgw'];   // 48번: 회사 비용 (AWS 요금이 아님, 계산 안 함)
+// IDC ↔ VPC 연결 (고객 게이트웨이—VGW 선 종류마다)
+const COST_LINK = {
+  vpn: { name: 'Site-to-Site VPN 연결', how: '연결마다 시간 + 데이터', doc: 'https://aws.amazon.com/vpn/pricing/' },                    // 근거: C13
+  dx: { name: 'Direct Connect 포트', how: '포트 시간 + 나가는 데이터 (회선 비용 따로)', doc: 'https://aws.amazon.com/directconnect/pricing/' },   // 근거: C14
+};
+// 근거: C12 — 쓴 만큼만 / 무료 / 회사 비용
 const COST_USAGE = ['apigw', 'lambda', 'cloudfront', 's3', 'dynamodb', 'cloudwatch', 'cloudtrail', 'ecr', 'sessionmanager',
   'codecommit', 'codebuild', 'codepipeline', 'codedeploy'];
-const COST_EXTRA = '저장 공간(EBS·RDS)·데이터 전송·NAT와 Load Balancer의 처리량 요금·요청 수 요금·Direct Connect 위치까지의 회선 비용은 넣지 않았어요.';
+const COST_FREE = ['igw', 'ecs'];
+const COST_ONPREM = ['onprem-server', 'onprem-db', 'cgw'];
