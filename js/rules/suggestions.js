@@ -448,27 +448,6 @@ const SUGGESTION_RULES = [
     },
   },
   {
-    // 근거: LB-01 (AZ마다 서브넷 지정은 등급 A, 그 서브넷이 퍼블릭이어야 한다는 문장은 문서에 없어 제안으로 둔다. 22번 사용자 결정)
-    id: 17, kind: 'improve', title: 'Load Balancer용 퍼블릭 서브넷',
-    pillars: ['reliability'],
-    basis: 'Load Balancer는 쓰는 AZ마다 그 AZ의 서브넷에 노드를 둬요. 인터넷용 Load Balancer의 노드는 공인 IP를 가지므로, 보통 AZ마다 퍼블릭 서브넷을 지정해요.',
-    ref: 'https://docs.aws.amazon.com/elasticloadbalancing/latest/application/application-load-balancers.html',
-    check(ctx) {
-      const issues = [];
-      ctx.ofType('lb').filter(lb => !ctx.isInternalLb(lb)).forEach(lb => {   // 51-2: 내부 LB는 사설 IP만이라 퍼블릭 서브넷이 필요 없음
-        // 서브넷이 하나도 없는 AZ는 판정 2가 오류로 알린다
-        const azs = lbAzsOf(ctx, lb).filter(az => ctx.subnetsIn(az).length && !ctx.subnetsIn(az, 'public').length);
-        if (!azs.length) return;
-        issues.push({
-          nodeIds: [lb.id, ...ctx.neighborsOf(lb, ...APP_TYPES).filter(e => azs.includes(ctx.azOf(e))).map(n => n.id)],
-          reason: `${azs.map(a => a.label).join(', ')}에 퍼블릭 서브넷이 없어요. Load Balancer가 그 AZ에 둘 노드가 인터넷 요청을 받기 어려워요.`,
-          action: `${azs.map(a => a.label).join(', ')}에 퍼블릭 서브넷을 만들어 주세요.`,
-        });
-      });
-      return issues;
-    },
-  },
-  {
     // 근거: CACHE-04 (등급 C) — 복제 노드가 없는 클러스터는 고가용성이 없다. 다른 AZ에 복제 노드가 있으면 몇 초 만에 승격
     id: 18, kind: 'improve', title: 'ElastiCache를 다른 AZ에도',
     pillars: ['reliability', 'performance'],
@@ -488,55 +467,6 @@ const SUGGESTION_RULES = [
         nodeIds: caches.map(n => n.id),
         reason: 'ElastiCache가 한 AZ에만 있어요. 그 AZ에 장애가 나면 캐시가 멈추고, 캐시가 받던 조회가 모두 DB로 몰려요.',
         action: '다른 AZ의 DB 서브넷(또는 프라이빗 서브넷)에도 ElastiCache를 두고 EC2와 연결하세요.',
-      }];
-    },
-  },
-  {
-    // 근거: EGR-01 (등급 C, 28번) — 서버가 먼저 여는 연결은 프라이빗 서브넷에서 NAT나 VPC Endpoints가 있어야 나간다
-    // 이미 다른 규칙이 알리는 짝은 뺀다: EC2—Session Manager(판정 16), 컨테이너—ECR(판정 18), 서버—S3·DynamoDB(제안 3)
-    // EKS—Session Manager는 공식 문서 근거를 찾지 못해 넣지 않는다
-    id: 19, kind: 'improve', title: '서버 통신 경로',
-    pillars: ['operations', 'security'],
-    basis: 'CloudWatch 에이전트가 로그를 보내거나 ECS Exec(Session Manager)로 컨테이너에 접속할 때는 서버가 먼저 밖으로 연결해요. 프라이빗 서브넷에서는 NAT를 거치거나 VPC Endpoints를 써야 닿아요.',
-    ref: 'https://docs.aws.amazon.com/AmazonECS/latest/developerguide/ecs-exec.html',
-    check(ctx) {
-      const issues = [];
-      const noEndpoint = m => !ctx.linkedNodes(m, 'vpce').length;
-      ctx.s.nodes.filter(n => ['ec2', 'ecs', 'fargate'].includes(n.type) && ctx.zoneOf(n) === 'private').forEach(n => {
-        if (ctx.linkedNodes(n, 'nat').length) return;   // NAT로 나가는 길이 있음
-        // 서버—CloudWatch를 "서버가 시작한 통신"(에이전트)으로 고른 선
-        const cws = ctx.s.edges.filter(ed => ed.from === n.id || ed.to === n.id).map(ed => {
-          const other = edgeOtherEnd(ed, n.id, ctx.s);
-          if (!other || other.type !== 'cloudwatch') return null;
-          return edgeInfo(n.type, other.type, ed.kind || null).kind === 'egress' ? other : null;
-        }).filter(m => m && noEndpoint(m));
-        // 컨테이너—Session Manager (ECS Exec)
-        const sms = n.type === 'ec2' ? [] : ctx.linkedNodes(n, 'sessionmanager').filter(noEndpoint);
-        const targets = [...new Set([...cws, ...sms])];
-        if (!targets.length) return;
-        const names = [...new Set(targets.map(m => SVC_MAP[m.type].name))].join('·');
-        issues.push({
-          nodeIds: [n.id, ...targets.map(m => m.id)],
-          reason: `프라이빗 서브넷의 ${SVC_MAP[n.type].name}가 ${names}로 먼저 여는 연결(초록 선)이 밖으로 나갈 길이 없어 보여요.`,
-          action: `${SVC_MAP[n.type].name}를 NAT에 연결하거나, VPC Endpoints를 ${names}와 연결하세요.`,
-        });
-      });
-      return issues;
-    },
-  },
-  {
-    // 근거: NAT-04 (등급 C, 37번) — 퍼블릭 NAT는 IGW로 나간다. 문서 문장이 "must"가 아닌 설명이라 제안
-    id: 20, kind: 'improve', title: 'NAT에서 IGW로',
-    pillars: ['operations'],
-    basis: '퍼블릭 NAT는 서버가 보낸 요청을 IGW로 넘겨 인터넷에 내보내요. NAT에서 IGW로 가는 길이 없으면 서버가 NAT를 거쳐도 인터넷에 닿지 않아요.',
-    ref: 'https://docs.aws.amazon.com/vpc/latest/userguide/vpc-nat-gateway.html',
-    check(ctx) {
-      const bare = ctx.ofType('nat').filter(n => !ctx.neighborsOf(n, 'igw').length);
-      if (!bare.length) return [];
-      return [{
-        nodeIds: bare.map(n => n.id),
-        reason: 'NAT가 IGW와 이어져 있지 않아요. NAT는 받은 요청을 IGW로 넘겨 인터넷에 내보내므로, 이대로면 서버가 밖으로 나갈 수 없어 보여요.',
-        action: 'NAT를 IGW와 연결하세요. (서버 — NAT — IGW)',
       }];
     },
   },

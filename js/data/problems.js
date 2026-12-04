@@ -48,7 +48,7 @@ const PROBLEM_ROLES = {
 };
 
 // 기본 요구: 검증 결과가 정상 (못 채우면 남은 오류·경고를 그대로 보여 준다. 채점은 js/rules/problems.js)
-const PROBLEM_BASE_REQ = { base: true, text: '검증 결과가 "정상" (오류·경고 없음)' };
+const PROBLEM_BASE_REQ = { base: true, text: '검증 결과가 "필수 조건 충족" (오류·경고 없음)' };
 
 // 모범 답안 구성 (VPC 기준 상대 좌표. js/data/examples.js의 기본 3-Tier·컨테이너 예시를 바탕으로)
 const PROBLEM_ANSWER_SHOP = {

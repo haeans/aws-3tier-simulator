@@ -35,7 +35,7 @@ const MISSION_FIX_GOALS = [
 ];
 // 개선 미션의 목표 도구: 제안 id가 사라지면 달성. 힌트는 그 제안의 이유·할 일 (판정 화면과 같은 문구)
 const missionSugGoal = (id, text) => ({ text, hint: ctx => missionSugHint(ctx, id), check: ctx => !missionSug(ctx, id) });
-const MISSION_KEEP_OK = { text: '검증 결과는 "정상"으로 유지하기',
+const MISSION_KEEP_OK = { text: '검증 결과는 "필수 조건 충족"으로 유지하기',
   hint: '박스나 선을 지워서 제안을 없애면 안 돼요. 위쪽 [검증하기]를 눌러 오류·경고가 생기지 않았는지 확인해 보세요.',
   check: ctx => ctx.verdict().status === 'ok' };
 
@@ -129,7 +129,7 @@ const MISSIONS = [
       { text: 'NAT와 IGW를 연결하기',   // 제안 20
         hint: 'NAT의 연결점을 IGW까지 끌어 놓으세요. NAT로 모인 요청은 IGW를 지나 인터넷으로 나가요.',
         check: ctx => missionLinked(ctx, ['nat'], ['igw']) },
-      { text: '검증 결과가 "정상"이 되게 하기',
+      { text: '검증 결과가 "필수 조건 충족"이 되게 하기',
         hint: '이 목표는 자동으로 확인해요. 아직 ✓가 아니면 위쪽 [검증하기]를 눌러 무엇이 오류·경고인지 보고 고쳐 보세요.',
         check: ctx => ctx.verdict().status === 'ok' },
     ],

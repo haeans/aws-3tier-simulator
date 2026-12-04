@@ -11,9 +11,9 @@ const stateSig = () => JSON.stringify({
   edges: state.edges.map(ed => [ed.from, ed.to]),
 });
 const LEVEL_TEXT = { error: '오류', warn: '경고' };
-// 48번: 옮기기 전(온프레미스만) 구성은 renderResult에서 정상 문구를 따로 쓴다
+// 옮기기 전(온프레미스만)·서버리스 구성은 renderResult에서 문구를 따로 쓴다
 const STATUS_TEXT = {
-  ok:    { label: '정상', desc: '3-Tier 아키텍처의 기본 흐름이 모두 갖춰졌어요!' },
+  ok:    { label: '필수 조건 충족', desc: '그림으로 확인할 수 있는 필수 조건을 모두 갖췄어요.' },
   warn:  { label: '경고', desc: '동작은 하지만 권장 구성은 아니에요.' },
   error: { label: '오류', desc: '이대로는 서비스가 동작하지 않아요.' },
 };
@@ -478,9 +478,9 @@ function renderResult() {
     return;
   }
   const st = validation.mode === 'onprem' && validation.status === 'ok'
-    ? { label: '정상', desc: 'AWS로 옮기기 전(온프레미스) 구성이에요. VPC를 놓으면 AWS 판정이 시작돼요.' }   // 48번
+    ? { label: '필수 조건 충족', desc: 'AWS로 옮기기 전(온프레미스) 구성이에요. VPC를 놓으면 AWS 판정이 시작돼요.' }
     : validation.status === 'ok' && !state.nodes.some(n => n.type === 'lb') && state.nodes.some(n => n.type === 'apigw')
-      ? { label: '정상', desc: '서버리스(API Gateway → Lambda) 구성의 기본 흐름이 모두 갖춰졌어요!' }   // 50번
+      ? { label: '필수 조건 충족', desc: '서버리스(API Gateway → Lambda) 구성의 필수 조건을 모두 갖췄어요.' }
       : STATUS_TEXT[validation.status];
   const errors = validation.issues.filter(i => i.rule.level === 'error').length;
   const warns = validation.issues.length - errors;

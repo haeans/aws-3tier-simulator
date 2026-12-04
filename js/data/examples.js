@@ -11,7 +11,7 @@
    - 판정·제안 결과는 tests/validation.spec.js의 예시 테스트가 지킨다 (기본·컨테이너: 정상, 고가용성: 정상·제안 0개)
    --------------------------------------------------------- */
 
-// 기본 3-Tier: 판정 "정상"이 나오는 최소 구성 (제안은 여러 개 남음 → 고가용성과 비교해 보기)
+// 기본 3-Tier: 필수 조건을 갖춘 최소 구성 (제안은 여러 개 남음 → 고가용성과 비교해 보기)
 const EXAMPLE_BASIC = {
   nodes: [
     // LB는 두 AZ의 퍼블릭 서브넷 사이(서브넷 밖), IGW·사용자는 그 바로 위 → 선이 겹치지 않고 곧게 이어짐
@@ -24,7 +24,7 @@ const EXAMPLE_BASIC = {
   ],
 };
 
-// 고가용성: 판정 "정상", 제안 0개인 모범 구성 (Auto Scaling, AZ마다 NAT, CloudFront·WAF, AZ마다 캐시, 운영 도구)
+// 고가용성: 판정 "필수 조건 충족", 제안 0개인 모범 구성 (Auto Scaling, AZ마다 NAT, CloudFront·WAF, AZ마다 캐시, 운영 도구)
 const EXAMPLE_HA = {
   nodes: [
     ['pc', 'pc', -180, -130], ['r53', 'route53', -180, 40],
@@ -45,7 +45,7 @@ const EXAMPLE_HA = {
 };
 
 // 컨테이너 (ECS + Fargate): 기본 3-Tier의 EC2 자리에 Fargate, NAT 자리에 VPC Endpoints → ECR (41번)
-// 판정 "정상", 제안은 기본 3-Tier와 같은 것이 남는다. 근거: criteria/container.md CTR-01·02·04·05
+// 판정 "필수 조건 충족", 제안은 기본 3-Tier와 같은 것이 남는다. 근거: criteria/container.md CTR-01·02·04·05
 const EXAMPLE_CONTAINER = {
   nodes: [
     ['pc', 'pc', 500, -150], ['igw', 'igw', 500, 0], ['lb', 'lb', 500, 190],
@@ -159,7 +159,7 @@ const EXAMPLE_MISTAKE_COUNT = 2;
 // 메뉴 순서대로. template은 빈 기본 틀
 const EXAMPLES = [
   { key: 'template', name: '기본 틀', desc: '빈 VPC·가용 영역·서브넷만 만들어요' },
-  { key: 'basic', name: '예시: 기본 3-Tier', desc: '"정상"이 나오는 가장 단순한 구성이에요',
+  { key: 'basic', name: '예시: 기본 3-Tier', desc: '필수 조건을 모두 갖춘 가장 단순한 구성이에요',
     toast: '예시 "기본 3-Tier"를 불러왔어요. [검증하기]를 눌러 결과와 제안을 확인해 보세요.' },
   { key: 'ha', name: '예시: 고가용성', desc: '제안이 하나도 없는 모범 구성이에요',
     toast: '예시 "고가용성"을 불러왔어요. [성능 시뮬레이션]에서 장애를 넣어 버티는지 확인해 보세요.' },

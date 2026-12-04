@@ -3,7 +3,7 @@
 
 /** @typedef {'public'|'private'|'isolated'} SubnetReach */
 /** @typedef {{ subnetReach: Map<string, SubnetReach>, internetIn: Set<string>, internetOut: Set<string>,
- *   reach: (fromId: string, toId: string) => boolean, path: (fromId: string, toId: string) => string[] | null,
+ *   reach: (fromId: string, toId: string) => boolean, link: (fromId: string, toId: string) => boolean, takeover: Map<string, string>, path: (fromId: string, toId: string) => string[] | null,
  *   down: Set<string> }} Facts */
 
 const FACT_EDGE_SKIP = ['relation', 'replication'];
@@ -78,21 +78,27 @@ function computeFacts(s = state, down = new Set()) {
     const a = findNode(e.from, s), b = findNode(e.to, s);
     if (!a || !b || PERF_OFF_PATH.includes(a.type) || PERF_OFF_PATH.includes(b.type)) return;
     const { kind, dir } = edgeInfoIn(e, s);
-    if (FACT_EDGE_SKIP.includes(kind)) {
-      // 본체 RDS가 꺼지면 짝인 Standby가 그 연결을 이어받는다
-      const [db, sb] = a.type === 'rds' && b.type === 'rds-standby' ? [a, b] : b.type === 'rds' && a.type === 'rds-standby' ? [b, a] : [];
-      if (db && down.has(db.id) && upIds.has(sb.id)) {
-        s.edges.forEach(f => {
-          const m = f.from === db.id ? f.to : f.to === db.id ? f.from : null;
-          if (m && m !== sb.id && upIds.has(m) && !FACT_EDGE_SKIP.includes(edgeInfoIn(f, s).kind)) addArc(m, sb.id, `v:${m}:${sb.id}`, 'request');
-        });
-      }
-      return;
-    }
-    if (!upIds.has(a.id) || !upIds.has(b.id)) return;
+    if (FACT_EDGE_SKIP.includes(kind) || !upIds.has(a.id) || !upIds.has(b.id)) return;
     const oneWay = ['egress', 'admin'].includes(kind) && dir !== 0;
     if (!oneWay || dir === 1) addArc(a.id, b.id, e.id, kind);
     if (!oneWay || dir === -1) addArc(b.id, a.id, e.id, kind);
+  });
+
+  // 본체 RDS가 꺼지면 짝 Standby(이은 것, 없으면 다른 AZ의 남는 것)가 그 연결을 이어받는다. 근거: DB-04
+  const takeover = new Map();
+  const taken = new Set();
+  s.nodes.filter(n => n.type === 'rds' && down.has(n.id)).forEach(db => {
+    const azId = azOf(db, s)?.id;
+    const sb = linkedNodesOf(s, db, 'rds-standby').find(m => upIds.has(m.id) && !taken.has(m.id)) ||
+      up.find(m => m.type === 'rds-standby' && !taken.has(m.id) && azOf(m, s)?.id !== azId &&
+        !linkedNodesOf(s, m, 'rds').some(r => r.id !== db.id));
+    if (!sb) return;
+    taken.add(sb.id);
+    takeover.set(db.id, sb.id);
+    s.edges.forEach(f => {
+      const m = f.from === db.id ? f.to : f.to === db.id ? f.from : null;
+      if (m && m !== sb.id && upIds.has(m) && !FACT_EDGE_SKIP.includes(edgeInfoIn(f, s).kind)) addArc(m, sb.id, `v:${m}:${sb.id}`, 'request');
+    });
   });
 
   const hasEndpoint = n => linkedNodesOf(s, n, 'vpce').some(v => upIds.has(v.id));
@@ -130,7 +136,9 @@ function computeFacts(s = state, down = new Set()) {
     for (let p = prev.get(to); p; p = prev.get(p.from)) out.unshift(p.edge);
     return out;
   };
-  return { subnetReach, internetIn, internetOut, reach: (f, t) => path(f, t) !== null, path, down };
+  // link: 바로 이은 선 하나로 a → b가 가는지 (다른 길로 돌아가는 것은 보지 않음)
+  const link = (a, b) => upIds.has(a) && adj.get(a).some(x => x.to === b && canStep(findNode(a, s), findNode(b, s), x.kind));
+  return { subnetReach, internetIn, internetOut, reach: (f, t) => path(f, t) !== null, link, takeover, path, down };
 }
 
 function factsWithoutAz(azId, s = state) {
@@ -141,48 +149,3 @@ function factsWithoutAz(azId, s = state) {
   return computeFacts(s, new Set([azId, ...inAz.map(n => n.id)]));
 }
 
-// v1 판정과 사실 기준을 나란히 비교 (52-1 검토용, 52-2에서 지운다). 다른 것만 돌려준다
-function factsDiff(s = state) {
-  const f = computeFacts(s);
-  const v = validateArchitecture(s);
-  const has = id => v.issues.some(i => i.rule.id === id);
-  const T = (...types) => s.nodes.filter(n => types.includes(n.type));
-  const servers = T('ec2', 'eks', 'fargate').filter(n => serverRoleOf(n, s) !== 'bastion');
-  const users = T(...USER_TYPES);
-  const fromUser = n => users.some(u => f.reach(u.id, n.id));
-  const linked = (n, ...types) => linkedNodesOf(s, n, ...types);
-  const sub = n => { const c = findContainer(n.parentContainer, s); return c ? f.subnetReach.get(c.id) : null; };
-  const dbs = ['rds', 'rds-replica', 'dynamodb', 'onprem-db', 'rdsproxy'];
-  const appsForDb = [...servers.filter(n => serverRoleOf(n, s) === 'app'), ...T('lambda')];
-  const lbs = T('lb');
-  const azs = s.containers.filter(c => c.type === 'az');
-  const dbTargets = T('rds', 'rds-standby', 'onprem-db', 'dynamodb');
-  const facts = {
-    1: lbs.some(lb => !isInternalLb(lb, s) && !f.internetIn.has(lb.id)),
-    3: users.length > 0 && [...servers, ...T('lambda')].some(n => !fromUser(n)),
-    4: T(...RDS_TYPES).some(n => f.internetIn.has(n.id)),
-    5: appsForDb.some(n => !T(...dbs).some(d => f.reach(n.id, d.id))),
-    6: T('ec2').some(n => zoneOf(n, s) === 'private' && !f.internetOut.has(n.id)),
-    7: dbTargets.length > 0 && azs.length > 1 && azs.some(az => {
-      const g = factsWithoutAz(az.id, s);
-      return !users.some(u => dbTargets.some(d => g.reach(u.id, d.id)));
-    }),
-    8: T('ec2').some(n => linked(n, 'igw').length && !f.internetIn.has(n.id)),
-    9: servers.some(n => f.internetIn.has(n.id)),
-    11: servers.some(n => n.type === 'ec2' && serverRoleOf(n, s) !== 'web' && sub(n) === 'public'),
-    12: T(...RDS_TYPES).some(n => sub(n) === 'public'),
-    16: T('ec2').some(n => linked(n, 'sessionmanager').some(m => !f.reach(n.id, m.id))),
-    17: T('eks', 'fargate').some(n => sub(n) === 'public'),
-    18: T('ecs', 'eks', 'fargate').some(n => linked(n, 'ecr').some(m => !f.reach(n.id, m.id))),
-    20: s.edges.some(e => {
-      const a = findNode(e.from, s), b = findNode(e.to, s);
-      return a && b && [factNet(a, s), factNet(b, s)].sort().join() === 'idc,vpc' &&
-        !FACT_EDGE_SKIP.includes(edgeInfoIn(e, s).kind) && !f.reach(a.id, b.id) && !f.reach(b.id, a.id);
-    }),
-    24: T('lambda').some(n => linked(n, 'rds', 'rdsproxy', 'dynamodb', 's3').some(m => !f.reach(n.id, m.id))) ||
-      T('apigw').some(n => !T('lambda').some(l => f.reach(n.id, l.id))),
-    25: T('ec2').some(n => serverRoleOf(n, s) === 'bastion' && !f.internetIn.has(n.id)),
-    27: lbs.some(lb => isInternalLb(lb, s) && linked(lb, ...LB_INTERNET_TYPES).length > 0),
-  };
-  return Object.entries(facts).map(([id, want]) => ({ rule: +id, v1: has(+id), facts: want })).filter(r => r.v1 !== r.facts);
-}

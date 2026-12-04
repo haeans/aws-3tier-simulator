@@ -37,7 +37,8 @@ test('계산: LB가 EC2 2대에 나누고, EC2가 넘치면 넘친 요청은 실
 
 test('RDS와 연결되지 않은 EC2가 받은 요청은 성공이 아니라 실패로 계산하고 안내한다', async ({ page }) => {
   await openApp(page);
-  await buildValidArch(page);   // 두 번째 EC2는 RDS와 연결되지 않음
+  await buildValidArch(page);
+  await page.evaluate(() => { const b = state.nodes.filter(n => n.type === 'ec2')[1].id; state.edges = state.edges.filter(e => !(e.from === b || e.to === b) || ![e.from, e.to].includes(state.nodes.find(n => n.type === 'rds').id)); render(); });
   const res = await page.evaluate(() => {
     const r = simulateTraffic(100);
     const ec2s = state.nodes.filter(n => n.type === 'ec2').map(n => r.nodes.get(n.id).stuck);
@@ -189,6 +190,7 @@ test('트래픽 점 줄이기(38번): 요청이 많으면 화면 전체 점 수�
 test('캔버스: RDS와 연결되지 않은 EC2는 "연결 끊김"으로 표시하고, 그쪽으로 가는 점은 모두 실패', async ({ page }) => {
   await openApp(page);
   await buildValidArch(page);
+  await page.evaluate(() => { const b = state.nodes.filter(n => n.type === 'ec2')[1].id; state.edges = state.edges.filter(e => !(e.from === b || e.to === b) || ![e.from, e.to].includes(state.nodes.find(n => n.type === 'rds').id)); render(); });
   await page.locator('#result .tab[data-tab="sim"]').click();
   await page.locator('#sim-rps').fill('100');
   await expect(page.locator('.node.sim-stuck')).toHaveCount(1);

@@ -11,7 +11,7 @@ function collect() {
   const VALID = {
     nodes: [['pc', 120, 300], ['igw', 290, 300], ['lb', 780, 270], ['nat', 650, 270],
       ['ec2', 400, 430], ['ec2', 880, 430], ['rds', 400, 590], ['rds-standby', 880, 590]],
-    edges: [['pc', 'igw'], ['igw', 'lb'], ['lb', 'ec2'], ['lb', 'ec2#1'], ['rds', 'ec2']],
+    edges: [['pc', 'igw'], ['igw', 'lb'], ['lb', 'ec2'], ['lb', 'ec2#1'], ['rds', 'ec2'], ['ec2#1', 'rds'], ['nat', 'igw']],
   };
   // 거의 모든 서비스를 넣은 구성
   const RICH = {

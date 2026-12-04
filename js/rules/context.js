@@ -133,7 +133,10 @@ function buildContext(includeAll = false, s = state) {
   // 51번: 점프 서버(EC2)는 앱 서버가 아니다 → 종류로 찾을 때 빼고, bastions()로 따로 찾는다
   const bastionIds = new Set(nodes.filter(n => isBastion(n, s)).map(n => n.id));
   const pick = types => n => types.includes(n.type) && !bastionIds.has(n.id);
+  /** @type {Facts | null} */
+  let facts = null;
   return {
+    facts: () => facts || (facts = computeFacts(s)),
     // 해당 종류의 박스 목록 (점프 서버 빼고)
     ofType: (...types) => nodes.filter(pick(types)),
     // n과 직접 연결된 박스 중 해당 종류 (점프 서버 빼고)

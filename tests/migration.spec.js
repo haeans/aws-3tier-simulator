@@ -48,7 +48,7 @@ test('판정 22: MGN에 전환할 EC2가 없거나 DMS에 대상 RDS가 없으�
   await unlink(page, 'mgn', 'ec2');
   let v = await verdictOf(page);
   expect(v.issues).toEqual([22]);
-  expect(v.msgs[0]).toContain('전환(cutover)할 EC2가 없어요');
+  expect(v.msgs[0]).toContain('MGN에 전환할 EC2가 없어요');
   await connect(page, 'mgn', 'ec2');
   await unlink(page, 'dms', 'rds');
   v = await verdictOf(page);

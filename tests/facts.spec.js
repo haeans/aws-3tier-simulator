@@ -143,12 +143,3 @@ test.describe('reach·path·factsWithoutAz', () => {
   });
 });
 
-test('모든 예시에서 factsDiff 결과를 파일로 남긴다', async ({ page }) => {
-  const out = await page.evaluate(() => {
-    const cases = [...EXAMPLES.filter(e => !['template', 'fix'].includes(e.key)).map(e => [e.key]),
-      ...EXAMPLE_MISTAKES.map(m => ['fix', [m.key]])];
-    return cases.map(([key, picks]) => { loadExample(key, picks); return { example: picks ? `fix:${picks[0]}` : key, diff: factsDiff() }; });
-  });
-  require('fs').mkdirSync('test-results', { recursive: true });
-  require('fs').writeFileSync('test-results/facts-diff.json', JSON.stringify(out, null, 1));
-});

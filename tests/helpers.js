@@ -54,7 +54,7 @@ async function buildValidArch(page) {
     const T = t => state.nodes.filter(n => n.type === t);
     const E = (a, b) => state.edges.push({ id: newId('e'), from: a.id, to: b.id, fromSide: null, toSide: null, mid: null });
     E(T('pc')[0], T('igw')[0]); E(T('igw')[0], T('lb')[0]); E(T('lb')[0], T('ec2')[0]); E(T('lb')[0], T('ec2')[1]);
-    E(T('rds')[0], T('ec2')[0]);   // 일부러 RDS→EC2 순서로 저장 (방향 없는 연결 확인용)
+    E(T('rds')[0], T('ec2')[0]); E(T('ec2')[1], T('rds')[0]);   // 일부러 RDS→EC2 순서로도 저장 (방향 없는 연결 확인용)
     E(T('nat')[0], T('igw')[0]);   // NAT는 IGW로 나간다 (37번 NAT-04: 없으면 제안 20)
     render();
   });

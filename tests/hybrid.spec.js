@@ -69,6 +69,7 @@ test('하이브리드: 고객 게이트웨이—VGW 연결이 하나면 이중�
   await buildHybrid(page);
   await connect(page, 'cgw', 'vgw');
   await connect(page, 'vgw', 'ec2');
+  await connect(page, 'vgw', 'ec2', 0, 1);   // 두 AZ의 EC2 모두 IDC DB로 (한 AZ만이면 판정 7)
   await connect(page, 'onprem-db', 'cgw');
   await connect(page, 'onprem-server', 'onprem-db');
   let v = await verdictOf(page);

@@ -83,7 +83,7 @@ test('판정 24: API Gateway에 Lambda가 없음 / VPC 밖 Lambda가 RDS와 이�
   await buildVpc(page);
   await page.evaluate(() => { const l = state.nodes.find(n => n.type === 'lambda'); l.x = 60; l.y = 560; recomputeParents(); render(); });   // VPC 왼쪽 바깥
   v = await verdictOf(page);
-  expect(v.msgs.join(' ')).toContain('VPC 밖의 Lambda는 VPC 안의 RDS Proxy에 닿을 수 없어요');
+  expect(v.msgs.join(' ')).toContain('VPC 밖의 Lambda는 VPC 안의 RDS Proxy에 닿지 않아요');
   // VPC 안 Lambda → DynamoDB (VPC Endpoints·NAT 없음)
   await buildVpc(page);
   await page.evaluate(() => {
@@ -92,7 +92,7 @@ test('판정 24: API Gateway에 Lambda가 없음 / VPC 밖 Lambda가 RDS와 이�
     state.edges.push({ id: newId('e'), from: l.id, to: d.id, fromSide: null, toSide: null, mid: null }); render();
   });
   v = await verdictOf(page);
-  expect(v.msgs.join(' ')).toContain('VPC에 연결한 Lambda는 VPC 안에만 닿아요');
+  expect(v.msgs.join(' ')).toContain('VPC 안의 Lambda가 DynamoDB에 닿지 않아요');
 });
 
 // ----- 50-2: 성능·비용·예시 -----

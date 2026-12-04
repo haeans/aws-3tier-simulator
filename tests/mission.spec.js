@@ -153,8 +153,8 @@ test('고치기 미션 "잘못 이은 선 찾기": 남은 문제 수만 보여 �
   await openApp(page);
   await openMissionTab(page);
   await page.click('.mission-list button[data-key="fix-lines"]');
-  await expect(page.locator('.learn-msg')).toContainText('미션 6/11 · 잘못 이은 선 찾기 (목표 0/2)');
-  expect(await goalTexts(page)).toEqual(['검증의 "오류"를 모두 없애기 (지금 2개 남음)', '검증의 "경고"를 모두 없애기 (지금 1개 남음)']);
+  await expect(page.locator('.learn-msg')).toContainText('미션 6/11 · 잘못 이은 선 찾기 (목표 1/2)');
+  expect(await goalTexts(page)).toEqual(['검증의 "오류"를 모두 없애기 (지금 3개 남음)', '검증의 "경고"를 모두 없애기']);   // 사용자—프라이빗 EC2는 오류(판정 8)
   // 힌트: 남은 문제 하나를 판정 문구로
   await page.click('#mission-hint');
   await expect(page.locator('.mission-hint')).toContainText('남은 문제 하나:');
@@ -162,10 +162,10 @@ test('고치기 미션 "잘못 이은 선 찾기": 남은 문제 수만 보여 �
 
   await clickEdge(page, 'ec2', 'rds-standby');
   await page.keyboard.press('Delete');
-  expect(await goalTexts(page)).toEqual(['검증의 "오류"를 모두 없애기 (지금 1개 남음)', '검증의 "경고"를 모두 없애기 (지금 1개 남음)']);
+  expect(await goalTexts(page)).toEqual(['검증의 "오류"를 모두 없애기 (지금 2개 남음)', '검증의 "경고"를 모두 없애기']);
   await clickEdge(page, 'ec2', 'igw');
   await page.keyboard.press('Delete');
-  expect(await goalMarks(page)).toEqual([true, false]);
+  expect(await goalMarks(page)).toEqual([false, true]);
   await clickEdge(page, 'ec2', 'pc');
   await page.keyboard.press('Delete');
   expect(await goalMarks(page)).toEqual([true, true]);
