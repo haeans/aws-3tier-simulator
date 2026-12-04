@@ -1,6 +1,6 @@
 // 배치·영역·겹침·스냅·크기 조절·저장 테스트
 const { test, expect } = require('@playwright/test');
-const { openApp, loadTemplateAt, toScreen, drag, dragWorld, paletteDrop, nodesOf, areasOf } = require('./helpers');
+const { mid, openApp, loadTemplateAt, toScreen, drag, dragWorld, paletteDrop, nodesOf, areasOf } = require('./helpers');
 
 test('앱이 오류 없이 열리고 팔레트가 채워진다', async ({ page }) => {
   const errors = await openApp(page);
@@ -64,7 +64,7 @@ test('IGW를 VPC 경계선 근처에 놓으면 경계선에 붙는다', async ({
   await loadTemplateAt(page);
   await paletteDrop(page, 'IGW', 320, 610);                 // VPC 왼쪽 경계(x=280)에서 40px 안쪽
   const [igw] = await nodesOf(page, 'igw');
-  expect(igw.x + 50).toBe(280);
+  expect(mid(igw).x).toBe(280);
 });
 
 test('서브넷끼리 겹치게 옮기면 원래 자리로 돌아가고, 안의 박스 소속이 유지된다', async ({ page }) => {
@@ -135,7 +135,7 @@ test('Ctrl+Z로 이동·배치를 되돌리고, [다시 실행]으로 되살린�
   await paletteDrop(page, 'EC2', 540, 430);
   const [ec2] = await nodesOf(page, 'ec2');
   const x0 = ec2.x;
-  await dragWorld(page, { x: ec2.x + 50, y: ec2.y + 20 }, { x: ec2.x + 150, y: ec2.y + 20 });
+  await dragWorld(page, mid(ec2), { x: mid(ec2).x + 100, y: mid(ec2).y });
   expect((await nodesOf(page, 'ec2'))[0].x).toBe(x0 + 100);
 
   await page.keyboard.press('Control+z');                   // 이동 되돌리기
@@ -187,7 +187,7 @@ test('Auto Scaling 그룹은 AZ 경계를 넘어 놓을 수 있고, 안의 EC2 �
 
   // 그룹 안의 EC2도 실제 마우스로 끌 수 있다 (그룹 영역이 클릭을 막지 않음)
   const [ec2] = await nodesOf(page, 'ec2');
-  await dragWorld(page, { x: ec2.x + 50, y: ec2.y + 20 }, { x: ec2.x + 10, y: ec2.y + 20 });
+  await dragWorld(page, mid(ec2), { x: mid(ec2).x - 40, y: mid(ec2).y });
   expect((await nodesOf(page, 'ec2'))[0].x).toBe(ec2.x - 40);
 
   // AZ를 옮겨도 그룹은 그대로, VPC를 옮기면 함께 움직인다
@@ -247,7 +247,7 @@ test('Shift+클릭으로 여러 박스를 골라 함께 옮기고, 연결선을 
     render();
   });
   const [a0, b0] = await nodesOf(page, 'ec2');
-  const pa = await toScreen(page, a0.x + 50, a0.y + 30), pb = await toScreen(page, b0.x + 50, b0.y + 30);
+  const pa = await toScreen(page, mid(a0).x, mid(a0).y), pb = await toScreen(page, mid(b0).x, mid(b0).y);
   await page.keyboard.down('Shift');
   await page.mouse.click(pa.x, pa.y);
   await page.mouse.click(pb.x, pb.y);
@@ -255,7 +255,7 @@ test('Shift+클릭으로 여러 박스를 골라 함께 옮기고, 연결선을 
   expect(await page.evaluate(() => multiSel.size)).toBe(2);
   await expect(page.locator('#info-panel')).toBeHidden();   // 여러 개일 땐 설명 패널 숨김
 
-  await dragWorld(page, { x: a0.x + 50, y: a0.y + 30 }, { x: a0.x + 50, y: a0.y + 10 });   // 위로 20
+  await dragWorld(page, mid(a0), { x: mid(a0).x, y: mid(a0).y - 20 });   // 위로 20
   const [a1, b1] = await nodesOf(page, 'ec2');
   expect([a1.y, b1.y]).toEqual([a0.y - 20, b0.y - 20]);
   const edges = await page.evaluate(() => state.edges);

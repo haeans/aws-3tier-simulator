@@ -71,3 +71,5 @@ npm test         # Playwright (tests/*.spec.js, 이 PC의 Edge)
 - 셸: bash heredoc·`node -e`에 백틱·`${}`가 많은 JS를 넣으면 깨진다 → Write로 scratchpad에 node 스크립트를 만들어 실행. 이 PC에는 파이썬이 없다.
 - 사용자 전역 `core.autocrlf = true`지만 .gitattributes로 LF 고정이라 영향 없음.
 - 사용자는 Team 요금제라 토큰 한도가 빠듯하다. 작업 단위를 잘게, 결과는 파일에.
+  - 화면 확인: 문구·구조는 화면 텍스트로, 배치·선은 스크린샷으로 (반 크기로 보고 의심 가는 곳만 확대).
+  - 코드는 고칠 함수만 읽되 부르는 곳을 먼저 검색한다. 다시 쓰는 파일은 통째로 읽는다.

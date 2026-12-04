@@ -21,7 +21,7 @@ function buildAreaEl(c) {
     label.appendChild(name);
   }
   // 공식 그룹 아이콘 (AZ는 없음, DB 서브넷은 프라이빗 서브넷 아이콘). 있으면 자물쇠 대신 앞에 붙이고, 파일이 없으면 지금 모양 그대로
-  const groupIcon = { vpc: 'vpc', public: 'public', private: 'private', db: 'private', asg: 'asg' }[c.type];
+  const groupIcon = { vpc: 'vpc', public: 'public', private: 'private', db: 'private', asg: 'asg', idc: 'idc' }[c.type];
   if (groupIcon) {
     const lock = label.querySelector('svg');
     if (lock) lock.style.display = 'none';
@@ -74,13 +74,6 @@ function buildNodeEl(node) {
   el.dataset.id = node.id;
 
   fillServiceBox(el, svc);
-  // 46번: 크기가 보통이 아니면 박스 아래쪽에 작은 글씨로 (그림만 봐도 설정이 보이게)
-  if (sizeGroupOf(node.type) && nodeSize(node) !== 'medium') {
-    const tag = document.createElement('div');
-    tag.className = 'node-size';
-    tag.textContent = SIZE_NAMES[nodeSize(node)];
-    el.appendChild(tag);
-  }
   // 51번: 역할이 섞인 구성(웹·점프 서버가 있음)이면 EC2마다 역할 이름표 (웹·앱·점프)
   const role = serverRoleOf(node);
   if (role && state.nodes.some(m => ['web', 'bastion'].includes(serverRoleOf(m)))) {
@@ -98,7 +91,7 @@ function buildNodeEl(node) {
     tag.title = `내부 Load Balancer${node.scheme ? '' : ' (자동으로 짐작했어요. 박스를 누르면 바꿀 수 있어요)'}`;
     el.appendChild(tag);
   }
-  attachTooltip(el, () => simTooltip(node.id) + serviceTooltip(svc));   // 시뮬레이션 중이면 사용률 설명을 맨 위에
+  attachTooltip(el, () => simTooltip(node.id) + serviceTooltip(svc));   // 장애 탭이면 장애 표시를 맨 위에
 
   const del = document.createElement('div');
   del.className = 'del';
@@ -126,6 +119,35 @@ function buildNodeEl(node) {
   return el;
 }
 
+// AWS Cloud 틀: VPC와 AWS 박스를 감싸는 그림 (판정에는 쓰지 않음). 사용자·IDC 쪽은 넣지 않는다
+const CLOUD_OUTSIDE = [...USER_TYPES, 'dbadmin', ...ONPREM_TYPES, 'cgw'];
+const CLOUD_PAD = 36;
+function awsCloudRect() {
+  const idcs = state.containers.filter(c => c.type === 'idc').map(rectOf);
+  const inIdc = r => idcs.some(k => r.x >= k.x && r.y >= k.y && r.x + r.w <= k.x + k.w && r.y + r.h <= k.y + k.h);
+  const rects = [
+    ...state.containers.filter(c => c.type !== 'idc').map(rectOf),
+    ...state.nodes.filter(n => !CLOUD_OUTSIDE.includes(n.type)).map(rectOf).map(r => ({ ...r, h: r.h + 18 })),   // 아래 이름까지
+  ].filter(r => !inIdc(r));
+  if (!rects.length) return null;
+  const x = Math.max(0, Math.min(...rects.map(r => r.x)) - CLOUD_PAD);
+  const y = Math.max(0, Math.min(...rects.map(r => r.y)) - CLOUD_PAD);
+  return { x, y, w: Math.max(...rects.map(r => r.x + r.w)) + CLOUD_PAD - x, h: Math.max(...rects.map(r => r.y + r.h)) + CLOUD_PAD / 2 - y };
+}
+function updateAwsCloud() {
+  let el = /** @type {HTMLElement} */ ($areaLayer.querySelector('.aws-cloud'));
+  const r = awsCloudRect();
+  if (!r) { if (el) el.remove(); return; }
+  if (!el) {
+    el = document.createElement('div');
+    el.className = 'aws-cloud';
+    el.innerHTML = '<div class="aws-cloud-label"><span>AWS Cloud</span></div>';
+    el.firstElementChild.prepend(iconImg('area-cloud', 'area-icon'));
+    $areaLayer.prepend(el);
+  }
+  Object.assign(el.style, { left: r.x + 'px', top: r.y + 'px', width: r.w + 'px', height: r.h + 'px' });
+}
+
 // 위치·크기만 갱신 (드래그 중 사용)
 function updatePositions() {
   [...state.containers, ...state.nodes].forEach(item => {
@@ -138,6 +160,7 @@ function updatePositions() {
       el.style.height = item.height + 'px';
     }
   });
+  updateAwsCloud();
   renderEdges();
 }
 

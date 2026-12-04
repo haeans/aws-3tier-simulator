@@ -12,6 +12,7 @@ const fs = require('fs');
 const path = require('path');
 
 // 앱 이름 → 아이콘 파일 이름 (zip 안에서 이 이름의 파일을 찾는다. 같은 그림이면 이름만 바꿔 복사)
+// 배열이면 앞에서부터 처음 찾은 파일 (아이콘 묶음 버전마다 이름이 조금씩 달라서)
 // 공식 아이콘이 따로 없는 것: 스마트폰·태블릿(Mobile client), PC(Client), DB 관리자(User), RDS 복제본·예비본(RDS)
 const ICON_FILES = {
   smartphone:      'Res_Mobile-client_48_Light.svg',
@@ -46,11 +47,22 @@ const ICON_FILES = {
   iam:             'Arch_AWS-Identity-and-Access-Management_48.svg',
   cloudwatch:      'Arch_Amazon-CloudWatch_48.svg',
   cloudformation:  'Arch_AWS-CloudFormation_48.svg',
+  apigw:           'Arch_Amazon-API-Gateway_48.svg',
+  lambda:          'Arch_AWS-Lambda_48.svg',
+  rdsproxy:        ['Res_Amazon-Aurora_Amazon-RDS-Proxy-Instance_48.svg', 'Res_Amazon-RDS-Proxy-Instance_48.svg', 'Res_Amazon-Aurora_Amazon-RDS-Proxy-Instance-Alternate_48.svg'],
+  mgn:             'Arch_AWS-Application-Migration-Service_48.svg',
+  dms:             'Arch_AWS-Database-Migration-Service_48.svg',
+  vgw:             ['Res_Amazon-VPC_VPN-Gateway_48.svg', 'Arch_AWS-Site-to-Site-VPN_48.svg'],
+  cgw:             'Res_Amazon-VPC_Customer-Gateway_48.svg',
+  'onprem-server': ['Res_Traditional-Server_48_Light.svg', 'Res_Server_48_Light.svg', 'Res_Servers_48_Light.svg'],
+  'onprem-db':     ['Res_Database_48_Light.svg', 'Res_Generic-Database_48_Light.svg'],
   // 영역 이름표 (AZ는 공식 그룹 아이콘이 없음, DB 서브넷은 프라이빗 서브넷 아이콘)
   'area-vpc':      'Virtual-private-cloud-VPC_32.svg',
   'area-public':   'Public-subnet_32.svg',
   'area-private':  'Private-subnet_32.svg',
   'area-asg':      'Auto-Scaling-group_32.svg',
+  'area-idc':      'Corporate-data-center_32.svg',
+  'area-cloud':    ['AWS-Cloud-logo_32.svg', 'AWS-Cloud_32.svg'],
 };
 
 const src = process.argv[2];
@@ -74,8 +86,9 @@ const out = path.join(__dirname, '..', 'icons');
 fs.mkdirSync(out, { recursive: true });
 const missing = [];
 for (const [key, file] of Object.entries(ICON_FILES)) {
-  const from = found.get(file);
-  if (!from) { missing.push(`${key} (${file})`); continue; }
+  const names = [].concat(file);
+  const from = names.map(n => found.get(n)).find(Boolean);
+  if (!from) { missing.push(`${key} (${names.join(' / ')})`); continue; }
   fs.copyFileSync(from, path.join(out, key + '.svg'));
 }
 console.log(`icons/ 폴더에 ${Object.keys(ICON_FILES).length - missing.length}개를 복사했어요.`);

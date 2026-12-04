@@ -100,3 +100,18 @@ test('통과한 문제와 풀던 문제는 다시 열어도 남고, 목록에서
   await expect(page.locator('.mission-list li.done b')).toHaveText('사진 공유 앱');
   await expect(page.locator('.mission-list li.current button')).toHaveText(['이어 하기', '처음부터']);
 });
+
+test('채점은 사실 기준: Standby는 RDS와 선이 없어도 다른 AZ면 인정, 내부용 LB는 IGW 입구로 인정하지 않음', async ({ page }) => {
+  await openApp(page);
+  const r = await page.evaluate(() => {
+    loadExample('basic');
+    const ctx = missionContext();
+    const sb = state.nodes.find(n => n.type === 'rds-standby'), rds = state.nodes.find(n => n.type === 'rds');
+    state.edges = state.edges.filter(e => !([e.from, e.to].includes(sb.id) && [e.from, e.to].includes(rds.id)));
+    const standby = PROBLEM_ROLES.dbStandby.has(missionContext());
+    const before = PROBLEM_ROLES.entryLb.has(ctx);
+    state.nodes.find(n => n.type === 'lb').scheme = 'internal';
+    return { standby, before, after: PROBLEM_ROLES.entryLb.has(missionContext()) };
+  });
+  expect(r).toEqual({ standby: true, before: true, after: false });
+});

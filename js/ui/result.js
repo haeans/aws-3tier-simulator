@@ -11,9 +11,9 @@ const stateSig = () => JSON.stringify({
   edges: state.edges.map(ed => [ed.from, ed.to]),
 });
 const LEVEL_TEXT = { error: '오류', warn: '경고' };
-// 48번: 옮기기 전(온프레미스만) 구성은 renderResult에서 정상 문구를 따로 쓴다
+// 옮기기 전(온프레미스만)·서버리스 구성은 renderResult에서 문구를 따로 쓴다
 const STATUS_TEXT = {
-  ok:    { label: '정상', desc: '3-Tier 아키텍처의 기본 흐름이 모두 갖춰졌어요!' },
+  ok:    { label: '필수 조건 충족', desc: '그림으로 확인할 수 있는 필수 조건을 모두 갖췄어요.' },
   warn:  { label: '경고', desc: '동작은 하지만 권장 구성은 아니에요.' },
   error: { label: '오류', desc: '이대로는 서비스가 동작하지 않아요.' },
 };
@@ -65,9 +65,10 @@ let flowView = 'request';   // 'request' 사용자 요청 | 'server' 서버 통�
 const SIDE_TRIP_TYPES = ['route53', 'waf'];
 const INSPECT_TYPES = ['waf'];
 
-// 사용자 박스에서 연결을 따라가며 거리를 매겨 방향을 정한다 (가까운 쪽 → 먼 쪽). 사용자와 이어지지 않은 선은 흐르지 않음.
-// keep: 이번 흐름에 쓸 연결선만 고르는 함수 (캐시에 있는/없는 요청을 따로 그릴 때, 27번)
+// 사용자에게서 거리를 매겨 방향을 정한다. 사실 계산기로 실제로 갈 수 있는 선만 흐른다 (닿지 않는 선은 점 없음).
+// keep: 이번 흐름에 쓸 선만 고르는 함수 (캐시에 있는/없는 요청을 따로 그릴 때)
 function computeFlow(nodeLevels, keep = null) {
+  const facts = computeFacts(state);
   const isSide = id => SIDE_TRIP_TYPES.includes(findNode(id).type);
   const adj = new Map(state.nodes.map(n => [n.id, []]));
   // 25번: 요청 선만 흐른다 (서버 통신·복제·설정 관계는 흐름 점 없음). WAF는 설정 관계지만 검사 반짝임으로 남긴다
@@ -83,8 +84,7 @@ function computeFlow(nodeLevels, keep = null) {
   for (let i = 0; i < queue.length; i++) {
     const from = findNode(queue[i]);
     adj.get(queue[i]).forEach(nb => {
-      // 51번: 요청은 앱 서버에서 웹 서버로 되돌아가지 않는다 (그런 선은 점 없이 판정 26이 알림)
-      if (!dist.has(nb) && requestCanGo(from, findNode(nb))) { dist.set(nb, dist.get(queue[i]) + 1); queue.push(nb); }
+      if (!dist.has(nb) && facts.link(from.id, nb)) { dist.set(nb, dist.get(queue[i]) + 1); queue.push(nb); }
     });
   }
   const levelOf = (x, y) => {
@@ -105,6 +105,7 @@ function computeFlow(nodeLevels, keep = null) {
     }
     if (!dist.has(e.from) || !dist.has(e.to)) return;
     const reverse = dist.get(e.to) < dist.get(e.from);
+    if (!facts.link(reverse ? e.to : e.from, reverse ? e.from : e.to)) return;
     flow.push({ id: e.id, reverse, roundTrip: false, inspect: false, level, src: reverse ? e.to : e.from, dst: reverse ? e.from : e.to, start: 0, dur: FLOW_HOP[level] });
   });
   // 박스마다 들렀다 오는 시간 (여러 곳이면 동시에 다녀옴)
@@ -450,10 +451,10 @@ function renderResult() {
   $result.innerHTML = '';
   const head = document.createElement('div');
   head.className = 'result-head';
-  // 탭: 검증 결과 / 성능 시뮬레이션 (UI-11 simulate.js) / 비교 (UI-18 compare.js, 44번) / 비용 (UI-19 cost.js, 47번). 미션·문제는 오른쪽 학습 패널 (UI-16 learn.js, 43번)
+  // 탭: 검증 결과 / 장애 (UI-11 simulate.js) / 비교 (UI-18 compare.js, 44번) / 비용 (UI-19 cost.js, 47번). 미션·문제는 오른쪽 학습 패널 (UI-16 learn.js, 43번)
   head.innerHTML = '<span class="tabs">' +
     '<button class="tab" data-tab="validate">검증 결과</button>' +
-    '<button class="tab" data-tab="sim">성능 시뮬레이션</button>' +
+    '<button class="tab" data-tab="sim">장애</button>' +
     '<button class="tab" data-tab="compare">비교</button>' +
     '<button class="tab" data-tab="cost">비용</button></span>';
   head.querySelectorAll('.tab').forEach(b => {
@@ -478,16 +479,19 @@ function renderResult() {
     return;
   }
   const st = validation.mode === 'onprem' && validation.status === 'ok'
-    ? { label: '정상', desc: 'AWS로 옮기기 전(온프레미스) 구성이에요. VPC를 놓으면 AWS 판정이 시작돼요.' }   // 48번
+    ? { label: '필수 조건 충족', desc: 'AWS로 옮기기 전(온프레미스) 구성이에요. VPC를 놓으면 AWS 판정이 시작돼요.' }
     : validation.status === 'ok' && !state.nodes.some(n => n.type === 'lb') && state.nodes.some(n => n.type === 'apigw')
-      ? { label: '정상', desc: '서버리스(API Gateway → Lambda) 구성의 기본 흐름이 모두 갖춰졌어요!' }   // 50번
+      ? { label: '필수 조건 충족', desc: '서버리스(API Gateway → Lambda) 구성의 필수 조건을 모두 갖췄어요.' }
       : STATUS_TEXT[validation.status];
   const errors = validation.issues.filter(i => i.rule.level === 'error').length;
   const warns = validation.issues.length - errors;
   const counts = [];
   if (validation.issues.length) counts.push(`오류 ${errors}개 · 경고 ${warns}개`);
   if (validation.praises.length) counts.push(`잘한 점 ${validation.praises.length}개`);
-  if (validation.suggestions.length) counts.push(`제안 ${validation.suggestions.length}개`);
+  const removes = validation.suggestions.filter(s => s.rule.kind === 'remove');
+  const thinks = validation.suggestions.filter(s => s.rule.kind === 'think');
+  if (removes.length) counts.push(`제안 ${removes.length}개`);
+  if (thinks.length) counts.push(`생각해 볼 점 ${thinks.length}개`);
   head.insertAdjacentHTML('beforeend',
     `<span class="status ${validation.status}">${st.label}</span>` +
     `<span class="msg">${st.desc}${counts.length ? ` (${counts.join(' · ')})` : ''}</span>`);
@@ -496,7 +500,7 @@ function renderResult() {
       '<span class="flow-view">' + [['request', '사용자 요청'], ['server', '서버 통신']].map(([v, t]) =>
         `<button class="btn${flowView === v ? ' on' : ''}" data-view="${v}">${t}</button>`).join('') + '</span>' +
       '<span class="flow-mark"><i class="fill"></i>가는 요청 <i class="hollow"></i>돌아오는 응답</span> ·' +
-      `<span><i style="background:${FLOW_COLOR.ok}"></i>정상</span>` +
+      `<span><i style="background:${FLOW_COLOR.ok}"></i>문제 없음</span>` +
       `<span><i style="background:${FLOW_COLOR.warn}"></i>병목(느림)</span>` +
       `<span><i style="background:${FLOW_COLOR.error}"></i>오류(거의 멈춤)</span>` +
       '<span class="edge-legend">' + Object.entries(EDGE_KINDS).filter(([, v]) => (!v.hybrid || state.containers.some(c => c.type === 'idc')) && (!v.bastion || state.nodes.some(n => isBastion(n)))).map(([k, v]) => `<span class="k-${k}"><b></b>${v.name}</span>`).join('') + '</span>' +
@@ -573,30 +577,19 @@ function renderResult() {
     $result.appendChild(list);
   }
 
-  // 잘한 점 (문제 다음, 제안 앞): 좋은 구성이 실제로 있는 규칙만
-  if (validation.praises.length) {
+  const section = (label, items, toLi) => {
+    if (!items.length) return;
     const title = document.createElement('div');
     title.className = 'suggest-title';
-    title.textContent = '잘한 점';
+    title.textContent = label;
     $result.appendChild(title);
     const list = document.createElement('ul');
     list.className = 'issues';
-    validation.praises.forEach(p => list.appendChild(makeItem('good', '✓ 잘함',
-      p.rule.message || p.rule.title, p.text, '', p.nodeIds, p.rule)));
+    items.forEach(x => list.appendChild(toLi(x)));
     $result.appendChild(list);
-  }
-
-  // 개선·제거 제안 (판정과 별개)
-  if (validation.suggestions.length) {
-    const title = document.createElement('div');
-    title.className = 'suggest-title';
-    title.textContent = '더 나은 설계를 위한 제안';
-    $result.appendChild(title);
-    const list = document.createElement('ul');
-    list.className = 'issues';
-    validation.suggestions.forEach(s => list.appendChild(makeItem(s.rule.kind, s.rule.kind === 'improve' ? '개선' : '제거',
-      `제안 ${s.rule.id}. ${s.rule.title}`, s.reason, s.action, s.nodeIds, s.rule)));
-    $result.appendChild(list);
-  }
+  };
+  section('지울 연결', removes, s => makeItem('remove', '제거', `제안 ${s.rule.id}. ${s.rule.title}`, s.reason, s.action, s.nodeIds, s.rule));
+  section('생각해 볼 점', thinks, s => makeItem('think', '생각', s.rule.title, s.reason, s.action, s.nodeIds, s.rule));
+  section('잘한 점', validation.praises, p => makeItem('good', '✓ 잘함', p.rule.message || p.rule.title, p.text, '', p.nodeIds, p.rule));
 }
 

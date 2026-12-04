@@ -11,7 +11,7 @@
    - 판정·제안 결과는 tests/validation.spec.js의 예시 테스트가 지킨다 (기본·컨테이너: 정상, 고가용성: 정상·제안 0개)
    --------------------------------------------------------- */
 
-// 기본 3-Tier: 판정 "정상"이 나오는 최소 구성 (제안은 여러 개 남음 → 고가용성과 비교해 보기)
+// 기본 3-Tier: 필수 조건을 갖춘 최소 구성 (제안은 여러 개 남음 → 고가용성과 비교해 보기)
 const EXAMPLE_BASIC = {
   nodes: [
     // LB는 두 AZ의 퍼블릭 서브넷 사이(서브넷 밖), IGW·사용자는 그 바로 위 → 선이 겹치지 않고 곧게 이어짐
@@ -24,10 +24,10 @@ const EXAMPLE_BASIC = {
   ],
 };
 
-// 고가용성: 판정 "정상", 제안 0개인 모범 구성 (Auto Scaling, AZ마다 NAT, CloudFront·WAF, AZ마다 캐시, 운영 도구)
+// 고가용성: 판정 "필수 조건 충족", 제안 0개인 모범 구성 (Auto Scaling, AZ마다 NAT, CloudFront·WAF, AZ마다 캐시, 운영 도구)
 const EXAMPLE_HA = {
   nodes: [
-    ['pc', 'pc', -180, -130], ['r53', 'route53', -180, 40],
+    ['pc', 'pc', -380, -130], ['r53', 'route53', -180, 40],   // 사용자는 AWS Cloud 틀 바깥
     ['cf', 'cloudfront', 500, -130], ['waf', 'waf', 700, -130], ['igw', 'igw', 500, 0],
     ['waf2', 'waf', 700, -40],
     ['lb', 'lb', 500, 190], ['nat', 'nat', 120, 190], ['natb', 'nat', 880, 190],
@@ -45,7 +45,7 @@ const EXAMPLE_HA = {
 };
 
 // 컨테이너 (ECS + Fargate): 기본 3-Tier의 EC2 자리에 Fargate, NAT 자리에 VPC Endpoints → ECR (41번)
-// 판정 "정상", 제안은 기본 3-Tier와 같은 것이 남는다. 근거: criteria/container.md CTR-01·02·04·05
+// 판정 "필수 조건 충족", 제안은 기본 3-Tier와 같은 것이 남는다. 근거: criteria/container.md CTR-01·02·04·05
 const EXAMPLE_CONTAINER = {
   nodes: [
     ['pc', 'pc', 500, -150], ['igw', 'igw', 500, 0], ['lb', 'lb', 500, 190],
@@ -105,7 +105,7 @@ const EXAMPLE_MIGRATING = {
 const EXAMPLE_SERVERLESS = {
   noVpc: true,
   nodes: [
-    ['pc', 'pc', 100, 200], ['r53', 'route53', 100, 380], ['cf', 'cloudfront', 300, 200], ['waf', 'waf', 300, 40],
+    ['pc', 'pc', -100, 200], ['r53', 'route53', 100, 380], ['cf', 'cloudfront', 300, 200], ['waf', 'waf', 300, 40],
     ['gw', 'apigw', 500, 200], ['waf2', 'waf', 500, 40],
     ['fn', 'lambda', 700, 200], ['ddb', 'dynamodb', 900, 200],
   ],
@@ -115,7 +115,7 @@ const EXAMPLE_SERVERLESS = {
 // 근거: SV-01·02(VPC 연결은 프라이빗 서브넷), SV-03(여러 AZ), SV-07(RDS Proxy)
 const EXAMPLE_SERVERLESS_VPC = {
   nodes: [
-    ['pc', 'pc', -180, 0], ['gw', 'apigw', -180, 350],
+    ['pc', 'pc', -180, -150], ['gw', 'apigw', -180, 350],
     ['fna', 'lambda', 260, 350], ['fnb', 'lambda', 740, 350],
     ['rds', 'rds', 180, 510], ['proxy', 'rdsproxy', 400, 510], ['sb', 'rds-standby', 740, 510],
   ],
@@ -159,10 +159,10 @@ const EXAMPLE_MISTAKE_COUNT = 2;
 // 메뉴 순서대로. template은 빈 기본 틀
 const EXAMPLES = [
   { key: 'template', name: '기본 틀', desc: '빈 VPC·가용 영역·서브넷만 만들어요' },
-  { key: 'basic', name: '예시: 기본 3-Tier', desc: '"정상"이 나오는 가장 단순한 구성이에요',
+  { key: 'basic', name: '예시: 기본 3-Tier', desc: '필수 조건을 모두 갖춘 가장 단순한 구성이에요',
     toast: '예시 "기본 3-Tier"를 불러왔어요. [검증하기]를 눌러 결과와 제안을 확인해 보세요.' },
   { key: 'ha', name: '예시: 고가용성', desc: '제안이 하나도 없는 모범 구성이에요',
-    toast: '예시 "고가용성"을 불러왔어요. [성능 시뮬레이션]에서 장애를 넣어 버티는지 확인해 보세요.' },
+    toast: '예시 "고가용성"을 불러왔어요. [장애] 탭에서 AZ를 꺼 보며 버티는지 확인해 보세요.' },
   { key: 'container', name: '예시: 컨테이너 (ECS + Fargate)', desc: 'EC2 대신 컨테이너로 만든 3-Tier예요',
     toast: '예시 "컨테이너"를 불러왔어요. [검증하기] 뒤 [서버 통신] 보기에서 이미지를 받는 길을 확인해 보세요.' },
   { key: 'tiers', name: '예시: 웹·앱 분리 (내부 Load Balancer)', desc: '웹 서버와 앱 서버 사이에 내부 Load Balancer를 두었어요',
@@ -174,9 +174,9 @@ const EXAMPLES = [
   { key: 'migrating', name: '예시: 옮기는 중 (MGN·DMS)', desc: 'IDC의 서버·DB를 MGN·DMS로 AWS에 복제하는 중이에요',
     toast: '예시 "옮기는 중"을 불러왔어요. 보라 점선이 복제 흐름이에요 (서버 → MGN → EC2, DB → DMS → RDS).' },
   { key: 'serverless', name: '예시: 완전 서버리스 (Lambda + DynamoDB)', desc: '서버도 VPC도 없이 API Gateway·Lambda·DynamoDB로 만들었어요',
-    toast: '예시 "완전 서버리스"를 불러왔어요. [성능 시뮬레이션]에서 트래픽을 올려도 서버가 넘치지 않는지 확인해 보세요.' },
+    toast: '예시 "완전 서버리스"를 불러왔어요. [장애] 탭에서 예비가 없는 곳이 있는지 확인해 보세요.' },
   { key: 'serverless-vpc', name: '예시: 앱만 서버리스 (Lambda + RDS)', desc: '서버 자리에 Lambda를 두고, RDS Proxy를 거쳐 RDS를 써요',
-    toast: '예시 "앱만 서버리스"를 불러왔어요. [성능 시뮬레이션]에서 AZ에 장애를 넣어 Lambda가 어떻게 버티는지 보세요.' },
+    toast: '예시 "앱만 서버리스"를 불러왔어요. [장애] 탭에서 AZ를 꺼 Lambda가 어떻게 버티는지 보세요.' },
   { key: 'fix', name: '예시: 고쳐 보세요', desc: '흔한 실수 2개가 숨어 있어요 (매번 달라져요)',
     toast: '문제 2개가 숨어 있어요. [검증하기]로 찾아서 고쳐 보세요.' },
 ];

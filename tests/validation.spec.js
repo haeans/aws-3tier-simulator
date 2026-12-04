@@ -1,6 +1,6 @@
 // 검증·제안·동적 흐름 테스트
 const { test, expect } = require('@playwright/test');
-const { openApp, buildValidArch, dragWorld, connect, verdict, moveNode } = require('./helpers');
+const { mid, openApp, buildValidArch, dragWorld, connect, verdict, moveNode } = require('./helpers');
 
 test('빈 캔버스에서 검증하면 서비스를 먼저 배치하라고 안내한다', async ({ page }) => {
   await openApp(page);
@@ -8,14 +8,14 @@ test('빈 캔버스에서 검증하면 서비스를 먼저 배치하라고 안�
   await expect(page.locator('#result')).toContainText('서비스를 먼저 배치해주세요');
 });
 
-test('정상 구성은 "정상"으로 판정되고 개선 제안이 함께 표시된다', async ({ page }) => {
+test('정상 구성은 "필수 조건 충족"으로 판정되고 개선 제안이 함께 표시된다', async ({ page }) => {
   await openApp(page);
   await buildValidArch(page);
   await page.click('#btn-validate');
-  await expect(page.locator('#result .status')).toHaveText('정상');
+  await expect(page.locator('#result .status')).toHaveText('필수 조건 충족');
   const ids = await page.evaluate(() => validation.suggestions.map(s => s.rule.id));
   expect(ids).toEqual([1, 2, 4, 5, 8, 9, 12, 15]);           // DB 캐싱, CDN 사용, 자동 확장(EC2 2대), 모니터링·감사, DNS, 웹 방화벽, NAT를 AZ마다(NAT 1개), Session Manager
-  await expect(page.locator('.issue.improve')).toHaveCount(8);
+  await expect(page.locator('.issue.think')).toHaveCount(8);
 });
 
 test('Route 53·WAF는 놓기만 하면 연결하라고 제안하고, 연결하면 제안이 사라진다', async ({ page }) => {
@@ -23,11 +23,11 @@ test('Route 53·WAF는 놓기만 하면 연결하라고 제안하고, 연결하�
   await buildValidArch(page);
   await page.evaluate(() => { addNode('route53', 120, 160); addNode('waf', 120, 440); });   // 놓기만 하고 연결하지 않음
   await page.click('#btn-validate');
-  await expect(page.locator('#result .status')).toHaveText('정상');   // 판정에는 영향 없음
+  await expect(page.locator('#result .status')).toHaveText('필수 조건 충족');   // 판정에는 영향 없음
   let ids = await page.evaluate(() => validation.suggestions.map(s => s.rule.id));
   expect(ids).toEqual(expect.arrayContaining([8, 9]));
-  await expect(page.locator('#result')).toContainText('Route 53이 있지만 사용자와 연결되어 있지 않아요');
-  await expect(page.locator('#result')).toContainText('WAF가 있지만 연결되어 있지 않아요');
+  await expect(page.locator('#result')).toContainText('Route 53을 사용자와 이어요');
+  await expect(page.locator('#result')).toContainText('인터넷에서 들어오는 요청을 WAF로 검사할까요?');
   await page.evaluate(() => {
     const T = t => state.nodes.find(n => n.type === t);
     const E = (a, b) => state.edges.push({ id: newId('e'), from: T(a).id, to: T(b).id, fromSide: null, toSide: null, mid: null });
@@ -89,7 +89,7 @@ test('LB — WAF — CloudFront처럼 WAF를 사이에 두면 제거 제안이 �
   await page.click('#btn-validate');
   let ids = await page.evaluate(() => validation.suggestions.map(s => s.rule.id));
   expect(ids).toContain(10);
-  await expect(page.locator('#result')).toContainText('WAF는 길이 아니라서 CloudFront에는 요청이 들어오지 않아요');
+  await expect(page.locator('#result')).toContainText('CloudFront에 요청이 닿지 않아요');
   await expect(page.locator('.issue.remove')).toContainText('사용자 — CloudFront — IGW');
   // CloudFront를 사용자와 IGW 사이에 두면 제안이 사라진다
   await page.evaluate(() => {
@@ -118,7 +118,7 @@ test('잘한 점: 좋은 구성이 실제로 있을 때만 칭찬하고, 문제�
   await expect(page.locator('#result .msg')).toContainText('잘한 점 6개');
   // 순서: 문제 → 잘한 점 → 제안
   const titles = await page.locator('#result .suggest-title').allTextContents();
-  expect(titles).toEqual(['잘한 점', '더 나은 설계를 위한 제안']);
+  expect(titles).toEqual(['생각해 볼 점', '잘한 점']);
   await expect(page.locator('.issue.good .pillar').first()).toBeVisible();   // 근거 태그도 붙음
 
   // WAF·Route 53을 제대로 연결하면 제안 대신 잘한 점으로
@@ -146,7 +146,7 @@ test('DB가 사용자와 직접 연결되면 "오류"와 빨간 강조가 표시
   });
   await page.click('#btn-validate');
   await expect(page.locator('#result .status')).toHaveText('오류');
-  await expect(page.locator('#result')).toContainText('DB가 인터넷에 직접 노출돼 있어요');
+  await expect(page.locator('#result')).toContainText('연결은 쓸 수 없어요');
   await expect(page.locator('.node.v-error')).toHaveCount(2);
 });
 
@@ -160,7 +160,7 @@ test('불필요한 연결(ElastiCache—RDS)은 제거 제안이 나온다', asy
     render();
   });
   await page.click('#btn-validate');
-  await expect(page.locator('.issue.remove')).toContainText('ElastiCache — RDS 연결');
+  await expect(page.locator('.issue.remove')).toContainText('ElastiCache — RDS:');
 });
 
 test('검증 후 흐름 점이 사용자 쪽에서 DB 쪽으로 움직이고, 구성이 바뀌면 멈춘다', async ({ page }) => {
@@ -192,7 +192,7 @@ test('검증 후 흐름 점이 사용자 쪽에서 DB 쪽으로 움직이고, �
   expect(await dotY()).toBeGreaterThan(y1);
   // 박스를 옮기면 검증 결과와 흐름 점이 사라지고, 화살표는 다시 양쪽으로
   const ec2 = await page.evaluate(() => state.nodes.find(n => n.type === 'ec2' && n.x > 700));
-  await dragWorld(page, { x: ec2.x + 50, y: ec2.y + 30 }, { x: ec2.x + 90, y: ec2.y + 30 });
+  await dragWorld(page, mid(ec2), { x: mid(ec2).x + 40, y: mid(ec2).y });
   await expect(page.locator('.flow-dot')).toHaveCount(0);
   await expect(page.locator('#result')).toContainText('구성이 바뀌었어요');
   await expect(page.locator(`.edge[data-id="${rdsEdge.id}"]`)).toHaveAttribute('marker-end', /arrow/);
@@ -219,7 +219,7 @@ test('검증 중에 버튼을 다시 누르면 검증이 종료되고, 또 누�
   // 다시 누르면 다시 검증
   await btn.click();
   await expect(btn).toHaveText('검증 종료');
-  await expect(page.locator('#result .status')).toHaveText('정상');
+  await expect(page.locator('#result .status')).toHaveText('필수 조건 충족');
 });
 
 test('결과 목록의 항목을 클릭하면 해당 박스가 선택된다', async ({ page }) => {
@@ -265,7 +265,7 @@ test('박스를 클릭하면 설명 패널이 뜨고, 실제 연결 상태(연�
   await buildValidArch(page);
   await page.evaluate(() => select(null));                  // 방금 놓은 박스가 선택된 상태라 먼저 해제
   await expect(page.locator('#info-panel')).toBeHidden();
-  const ec2 = await page.evaluate(() => { const n = state.nodes.find(n => n.type === 'ec2'); return worldToClient(n.x + 50, n.y + 30); });
+  const ec2 = await page.evaluate(() => { const n = state.nodes.find(n => n.type === 'ec2'); return worldToClient(n.x + NODE_W / 2, n.y + NODE_H / 2); });
   await page.mouse.click(ec2.x, ec2.y);
   const panel = page.locator('#info-panel');
   await expect(panel).toBeVisible();
@@ -304,11 +304,11 @@ test('판정·제안 결과마다 Well-Architected 기준 태그와 근거가 �
 
   await buildValidArch(page);
   await page.click('#btn-validate');
-  const cache = page.locator('.issue.improve').filter({ hasText: 'DB 캐싱' });
+  const cache = page.locator('.issue.think').filter({ hasText: 'DB 캐싱' });
   const tag = cache.locator('a.pillar');
   await expect(tag).toHaveText('성능');
   await expect(tag).toHaveAttribute('href', /performance-efficiency-pillar/);
-  await expect(cache.locator('.basis')).toContainText('메모리 캐시');
+  await expect(cache.locator('.basis')).toContainText('캐시와 DB 값');
 });
 
 test('모든 서비스와 규칙에 AWS 공식 문서 출처가 있다', async ({ page }) => {
@@ -359,7 +359,7 @@ test('LB-02: LB와 연결된 EC2가 한 AZ에만 있으면 경고한다', async 
   expect(r.issues).toContain(7);
   expect(r.status).toBe('warn');
   expect(r.praises).not.toContain('V7');
-  expect(r.msgs.join(' ')).toContain('Load Balancer와 연결된 앱 서버가 한 AZ에만 있어요');
+  expect(r.msgs.join(' ')).toContain('다른 AZ의 EC2도 같은 길로 이어 주세요');
 });
 
 test('LB-05: IGW와 이어지지 않은 LB가 하나 더 있으면 "한 입구" 칭찬이 사라진다', async ({ page }) => {
@@ -375,13 +375,13 @@ test('22번: 예전 배치처럼 LB가 퍼블릭 서브넷 안에 있으면 계�
   await moveNode(page, 'lb', 350, 240);   // AZ A 퍼블릭 서브넷 안 (저장 파일을 불러온 경우처럼 직접 옮김)
   const r = await verdict(page);
   expect(r.issues).toContain(2);
-  expect(r.msgs.join(' ')).toContain('서브넷 밖에 둬요');
+  expect(r.msgs.join(' ')).toContain('서브넷 밖, VPC 안에 둬요');
 });
 
-test('LB-01: LB가 쓰는 AZ(연결된 EC2의 AZ)에 서브넷이 없으면 오류, 퍼블릭 서브넷만 없으면 제안 17', async ({ page }) => {
+test('LB-01: 인터넷용 LB가 쓰는 AZ에 퍼블릭 서브넷이 없으면 판정 1 오류, 내부 LB는 서브넷이 아예 없을 때 판정 2', async ({ page }) => {
   await openApp(page);
   await buildValidArch(page);
-  // AZ B의 퍼블릭 서브넷만 지우기 → 제안 17 (판정은 그대로 정상)
+  // AZ B의 퍼블릭 서브넷만 지우기 → 판정 1
   const dropSubnets = types => page.evaluate(types => {
     const azB = state.containers.find(c => c.type === 'az' && c.label === '가용 영역 B');
     state.containers = state.containers.filter(c => !(c.parentContainer === azB.id && types.includes(c.type)));
@@ -389,18 +389,18 @@ test('LB-01: LB가 쓰는 AZ(연결된 EC2의 AZ)에 서브넷이 없으면 오�
   }, types);
   await dropSubnets(['public']);
   let r = await verdict(page);
-  expect(r.status).toBe('ok');
-  expect(r.sug).toContain(17);
+  expect(r.status).toBe('error');
+  expect(r.issues).toContain(1);
   expect(r.msgs.join(' ')).toContain('가용 영역 B에 퍼블릭 서브넷이 없어요');
-  // 서브넷을 모두 지우면 → 판정 2 오류 (LB 노드를 둘 서브넷이 없음)
+  // 서브넷을 모두 지우고 내부 LB로 바꾸면 → 판정 2 (LB 노드를 둘 서브넷이 없음)
   await dropSubnets(['private', 'db']);
+  await page.evaluate(() => { state.nodes.find(n => n.type === 'lb').scheme = 'internal'; render(); });
   r = await verdict(page);
   expect(r.issues).toContain(2);
   expect(r.msgs.join(' ')).toContain('가용 영역 B에 서브넷이 없어서');
-  expect(r.sug).not.toContain(17);
 });
 
-test('IGW-02: IGW와 EC2를 바로 이으면 오류 / IGW-03: 사용자와 EC2를 바로 이으면 경고 (칭찬도 사라짐)', async ({ page }) => {
+test('IGW-02: 프라이빗 EC2를 IGW·사용자와 바로 이으면 오류 / IGW-03: 퍼블릭 EC2가 인터넷에서 닿으면 경고 (칭찬도 사라짐)', async ({ page }) => {
   await openApp(page);
   await buildValidArch(page);
   await connect(page, 'igw', 'ec2');
@@ -411,6 +411,10 @@ test('IGW-02: IGW와 EC2를 바로 이으면 오류 / IGW-03: 사용자와 EC2�
   expect(r.praises).not.toContain('V2');
   await buildValidArch(page);
   await connect(page, 'pc', 'ec2');
+  r = await verdict(page);
+  expect(r.issues).toContain(8);
+  expect(r.issues).not.toContain(9);
+  await moveNode(page, 'ec2', 350, 240);   // AZ A 퍼블릭 서브넷
   r = await verdict(page);
   expect(r.issues).toContain(9);
   expect(r.issues).not.toContain(8);
@@ -440,6 +444,7 @@ test('NAT-02: NAT가 AZ 하나뿐이면 제안하고 AZ마다 두면 칭찬 / LB
   expect(r.sug).toContain(12);
   expect(r.sug).not.toContain(11);
   await page.evaluate(() => { addNode('nat', 880, 270); });   // AZ B 퍼블릭에도 NAT
+  await connect(page, 'nat', 'igw', 1);
   r = await verdict(page);
   expect(r.sug).not.toContain(12);
   expect(r.praises).toContain('S12');
@@ -447,7 +452,7 @@ test('NAT-02: NAT가 AZ 하나뿐이면 제안하고 AZ마다 두면 칭찬 / LB
   await connect(page, 'lb', 'nat');
   r = await verdict(page);
   expect(r.sug).toContain(7);
-  expect(r.msgs.join(' ')).toContain('Load Balancer — NAT 연결');
+  expect(r.msgs.join(' ')).toContain('Load Balancer — NAT:');
   // AZ B의 EC2는 두 번째 LB로 옮겨 연결 → LB가 AZ마다 하나씩 (22번: LB의 AZ = 연결된 EC2의 AZ)
   await page.evaluate(() => {
     addNode('lb', 780, 510);
@@ -468,7 +473,7 @@ test('WAF-03: 입구(CloudFront·LB)마다 WAF가 있어야 제안이 사라진�
   await connect(page, 'waf', 'lb', 0, 0);                    // WAF는 LB에만
   let r = await verdict(page);
   expect(r.sug).toContain(9);
-  expect(r.msgs.join(' ')).toContain('WAF가 없는 입구가 있어요(CloudFront)');
+  expect(r.msgs.join(' ')).toContain('CloudFront로 들어오는 요청도 검사할까요?');
   await connect(page, 'waf', 'cloudfront', 1, 0);            // CloudFront에도 WAF
   r = await verdict(page);
   expect(r.sug).not.toContain(9);
@@ -482,13 +487,13 @@ test('WAF-01·02: WAF를 EC2에 붙이거나, 입구 하나에 WAF 둘, 한 WAF�
   await connect(page, 'waf', 'ec2', 0, 0);
   let r = await verdict(page);
   expect(r.sug).toContain(13);
-  expect(r.msgs.join(' ')).toContain('WAF — EC2 연결');
+  expect(r.msgs.join(' ')).toContain('WAF — EC2:');
   await buildValidArch(page);
   await page.evaluate(() => { addNode('waf', 120, 440); addNode('waf', 120, 580); });
   await connect(page, 'waf', 'lb', 0, 0);
   await connect(page, 'waf', 'lb', 1, 0);
   r = await verdict(page);
-  expect(r.msgs.join(' ')).toContain('WAF가 2개 연결돼 있어요');
+  expect(r.msgs.join(' ')).toContain('WAF가 2개예요');
   // 요청 경로(사용자 — CloudFront — IGW)에 놓인 CloudFront와 LB에 WAF 하나를 함께 연결
   await buildValidArch(page);
   await page.evaluate(() => { addNode('cloudfront', 120, 160); addNode('waf', 120, 440); });
@@ -499,7 +504,7 @@ test('WAF-01·02: WAF를 EC2에 붙이거나, 입구 하나에 WAF 둘, 한 WAF�
   r = await verdict(page);
   expect(r.sug).toContain(13);
   expect(r.sug).not.toContain(10);                          // 길이 아니라는 제안(10)은 겹쳐 나오지 않음
-  expect(r.msgs.join(' ')).toContain('WAF 하나가 CloudFront와 Load Balancer에 함께 연결돼 있어요');
+  expect(r.msgs.join(' ')).toContain('WAF 하나가 CloudFront와 Load Balancer에 함께 붙어 있어요');
 });
 
 test('CF-01·R53-02: CloudFront—DB, Route 53—EC2는 제거 제안이 나오고, CloudFront가 DB에 이어지면 DB 칭찬이 사라진다', async ({ page }) => {
@@ -510,8 +515,8 @@ test('CF-01·R53-02: CloudFront—DB, Route 53—EC2는 제거 제안이 나오�
   await connect(page, 'route53', 'ec2');
   const r = await verdict(page);
   expect(r.sug).toContain(7);
-  expect(r.msgs.join(' ')).toContain('CloudFront — RDS 연결');
-  expect(r.msgs.join(' ')).toContain('Route 53 — EC2 연결');
+  expect(r.msgs.join(' ')).toContain('CloudFront — RDS:');
+  expect(r.msgs.join(' ')).toContain('Route 53 — EC2:');
   expect(r.praises).not.toContain('V4');
 });
 
@@ -567,9 +572,10 @@ test('DB-02·03·04·01: Standby에 EC2 연결 / RDS 없는 Replica / RDS보다 
   // RDS 2개 + Standby 1개 → 고가용성 경고
   await buildValidArch(page);
   await page.evaluate(() => { addNode('rds', 560, 590); });
+  await connect(page, 'ec2', 'rds', 0, 1);
   r = await verdict(page);
   expect(r.issues).toContain(7);
-  expect(r.msgs.join(' ')).toContain('RDS가 2개인데 RDS Standby가 1개뿐이에요');
+  expect(r.msgs.join(' ')).toContain('RDS마다 다른 AZ에 RDS Standby를 두세요');
   expect(r.praises).not.toContain('V7');
   // RDS는 없고 Replica만 있음
   await buildValidArch(page);
@@ -609,8 +615,8 @@ test('DDB-S-01: 프라이빗 EC2가 S3·DynamoDB에 가려면 서비스마다 VP
   await connect(page, 'vpce', 's3');                         // 엔드포인트는 S3에만 이어짐
   let r = await verdict(page);
   expect(r.sug).toContain(3);
-  expect(r.msgs.join(' ')).toContain('EC2가 DynamoDB에 가려면');
-  expect(r.msgs.join(' ')).not.toContain('EC2가 S3·DynamoDB에 가려면');
+  expect(r.msgs.join(' ')).toContain('EC2가 DynamoDB에 NAT를 거쳐');
+  expect(r.msgs.join(' ')).not.toContain('EC2가 S3·DynamoDB에 NAT를 거쳐');
   await connect(page, 'vpce', 'dynamodb');
   r = await verdict(page);
   expect(r.sug).not.toContain(3);
@@ -622,7 +628,7 @@ test('VPCE-02: VPC Endpoints를 IGW·NAT와 잇는 것은 불필요한 연결 �
   await buildValidArch(page);
   await page.evaluate(() => { addNode('vpce', 1200, 110); });   // VPC 안, AZ 밖
   let r = await verdict(page);
-  expect(r.msgs.join(' ')).not.toContain('VPC Endpoints는 IGW·NAT 없이');
+  expect(r.msgs.join(' ')).not.toContain('VPC Endpoints는 IGW·NAT 없이 서비스로');
   await connect(page, 'vpce', 'igw');
   await connect(page, 'vpce', 'nat');
   r = await verdict(page);
@@ -631,22 +637,23 @@ test('VPCE-02: VPC Endpoints를 IGW·NAT와 잇는 것은 불필요한 연결 �
   expect(r.status).toBe('ok');                               // 판정은 그대로
 });
 
-test('SSM-01: 프라이빗 EC2가 Session Manager와 이어졌는데 NAT도 VPC Endpoints도 없으면 경고한다', async ({ page }) => {
+test('SSM-01: 프라이빗 EC2가 Session Manager와 이어졌는데 NAT도 VPC Endpoints도 없으면 오류', async ({ page }) => {
   await openApp(page);
   await buildValidArch(page);
-  await page.evaluate(() => { addNode('sessionmanager', 120, 160); addNode('vpce', 1200, 110); addNode('vpce', 1200, 200); });
+  await page.evaluate(() => { deleteNode(state.nodes.find(n => n.type === 'nat').id); addNode('sessionmanager', 120, 160); addNode('vpce', 1200, 110); render(); });
   let r = await verdict(page);
   expect(r.issues).not.toContain(16);                        // Session Manager를 안 이었으면 판정 없음
   await connect(page, 'ec2', 'sessionmanager', 0, 0);
   r = await verdict(page);
   expect(r.issues).toContain(16);
-  expect(r.status).toBe('warn');
+  expect(r.status).toBe('error');
   await connect(page, 'vpce', 'sessionmanager', 0, 0);       // VPC Endpoints로 길이 생김
   r = await verdict(page);
   expect(r.issues).not.toContain(16);
   // 이번엔 VPC Endpoints 대신 NAT 경로 (두 번째 EC2)
+  await page.evaluate(() => { addNode('nat', 650, 270); });
+  await connect(page, 'nat', 'igw');
   await connect(page, 'ec2', 'sessionmanager', 1, 0);
-  await connect(page, 'ec2', 'nat', 1, 0);
   r = await verdict(page);
   expect(r.issues).not.toContain(16);
 });
@@ -673,7 +680,7 @@ test('CT-02: CloudTrail·CloudWatch가 따로 있으면 연결 제안, 이어지
   await page.evaluate(() => { addNode('cloudtrail', 120, 160); addNode('cloudwatch', 120, 460); });
   let r = await verdict(page);
   expect(r.sug).toContain(5);                                // 둘 다 있어도 이어지지 않음
-  expect(r.msgs.join(' ')).toContain('CloudTrail과 CloudWatch가 따로');
+  expect(r.msgs.join(' ')).toContain('이상한 작업이 있을 때 바로 알림을 받을까요?');
   expect(r.praises).not.toContain('S5');
   await connect(page, 'cloudtrail', 'cloudwatch');
   r = await verdict(page);
@@ -689,16 +696,16 @@ test('CTR-01: 컨테이너는 퍼블릭 서브넷에도 놓을 수 있지만 경
   expect(await page.evaluate(() => state.nodes.filter(n => n.type === 'fargate' || n.type === 'ecs').length)).toBe(2);
   let r = await verdict(page);
   expect(r.issues).toContain(17);
-  expect(r.msgs.filter(m => m.includes('퍼블릭 서브넷에 있어요. 공개 IP'))).toHaveLength(1);   // 퍼블릭의 Fargate만
+  expect(r.msgs.filter(m => m.includes('퍼블릭 서브넷에 있어요. 프라이빗'))).toHaveLength(1);   // 퍼블릭의 Fargate만
   await moveNode(page, 'fargate', 560, 430);                 // 프라이빗 서브넷으로
   r = await verdict(page);
   expect(r.issues).not.toContain(17);
 });
 
-test('CTR-02: 프라이빗 컨테이너가 ECR과 이어졌는데 NAT도 VPC Endpoints도 없으면 경고한다', async ({ page }) => {
+test('CTR-02: 프라이빗 컨테이너가 ECR과 이어졌는데 NAT도 VPC Endpoints도 없으면 오류', async ({ page }) => {
   await openApp(page);
   await buildValidArch(page);
-  await page.evaluate(() => { addNode('ecr', 120, 160); addNode('fargate', 560, 430); addNode('vpce', 1200, 110); });
+  await page.evaluate(() => { deleteNode(state.nodes.find(n => n.type === 'nat').id); addNode('ecr', 120, 160); addNode('fargate', 560, 430); addNode('vpce', 1200, 110); });
   let r = await verdict(page);
   expect(r.issues).not.toContain(18);                        // ECR과 안 이었으면 판정 없음
   await connect(page, 'fargate', 'ecr');
@@ -711,7 +718,8 @@ test('CTR-02: 프라이빗 컨테이너가 ECR과 이어졌는데 NAT도 VPC End
   await page.evaluate(() => { state.edges = state.edges.filter(e => !state.nodes.some(n => n.type === 'vpce' && (n.id === e.from || n.id === e.to))); render(); });
   r = await verdict(page);
   expect(r.issues).toContain(18);
-  await connect(page, 'fargate', 'nat');
+  await page.evaluate(() => { addNode('nat', 650, 270); });
+  await connect(page, 'nat', 'igw');
   r = await verdict(page);
   expect(r.issues).not.toContain(18);
 });
@@ -902,31 +910,26 @@ test('27번: [서버 통신] 보기 — 서버에서 출발해 초록 선(NAT→
   await expect(page.locator('#edge-layer')).not.toHaveClass(/view-server/);
 });
 
-test('EGR-01: 프라이빗 서버가 먼저 여는 연결(CloudWatch 에이전트·ECS Exec)에 NAT도 VPC Endpoints도 없으면 제안한다', async ({ page }) => {
+test('EGR-01: 프라이빗 서버가 먼저 여는 연결(CloudWatch 에이전트·ECS Exec)이 밖으로 나가지 못하면 판정 6 경고', async ({ page }) => {
   await openApp(page);
   await buildValidArch(page);
-  await page.evaluate(() => { addNode('cloudwatch', 120, 460); addNode('vpce', 1200, 110); addNode('sessionmanager', 120, 160); addNode('ecs', 560, 430); });
-  await connect(page, 'ec2', 'cloudwatch', 0, 0);
-  let r = await verdict(page);
-  expect(r.sug).not.toContain(19);                           // 기본 지표(복제·전달 선)는 길이 필요 없음
+  await page.evaluate(() => { deleteNode(state.nodes.find(n => n.type === 'nat').id); addNode('cloudwatch', 120, 460); addNode('vpce', 1200, 110); addNode('sessionmanager', 120, 160); addNode('ecs', 560, 430); render(); });
+  const msg = async () => (await verdict(page)).msgs.filter(m => m.includes('여는 연결이 밖으로 나가지 못해요')).join(' ');
+  await connect(page, 'ecs', 'cloudwatch');
+  expect(await msg()).toBe('');                              // 기본 지표(복제·전달 선)는 길이 필요 없음
   await page.evaluate(() => {                               // 선 종류를 "서버가 시작한 통신"(에이전트)으로
     const cw = state.nodes.find(n => n.type === 'cloudwatch');
     state.edges.find(e => e.from === cw.id || e.to === cw.id).kind = 'egress';
     render();
   });
-  r = await verdict(page);
-  expect(r.sug).toContain(19);
-  expect(r.status).toBe('ok');                               // 판정은 그대로
+  expect(await msg()).toContain('ECS가 CloudWatch로 여는 연결');
   await connect(page, 'vpce', 'cloudwatch');                 // VPC Endpoints로 길이 생김
-  r = await verdict(page);
-  expect(r.sug).not.toContain(19);
-  // 컨테이너—Session Manager(ECS Exec): NAT로 길이 생기면 사라짐
-  await connect(page, 'ecs', 'sessionmanager');
-  r = await verdict(page);
-  expect(r.sug).toContain(19);
-  await connect(page, 'ecs', 'nat');
-  r = await verdict(page);
-  expect(r.sug).not.toContain(19);
+  expect(await msg()).toBe('');
+  await connect(page, 'ecs', 'sessionmanager');              // ECS Exec
+  expect(await msg()).toContain('ECS가 Session Manager로 여는 연결');
+  await page.evaluate(() => { addNode('nat', 650, 270); });  // NAT로 길이 생김
+  await connect(page, 'nat', 'igw');
+  expect(await msg()).toBe('');
 });
 
 // 36번: 기본 구성의 EC2 두 대를 ECS(AZ A)·Fargate(AZ B)로 바꾼 컨테이너 앱 구성
@@ -935,7 +938,6 @@ async function buildContainerArch(page) {
   await page.evaluate(() => {
     const [a, b] = state.nodes.filter(n => n.type === 'ec2');
     a.type = 'ecs'; b.type = 'fargate';
-    state.edges.push({ id: newId('e'), from: b.id, to: state.nodes.find(n => n.type === 'rds').id, fromSide: null, toSide: null, mid: null });
     render();
   });
 }
@@ -958,7 +960,7 @@ test('CTR-05: EC2 없이 컨테이너(ECS·Fargate)가 앱 서버인 구성도 �
   });
   r = await verdict(page);
   expect(r.issues).toContain(7);
-  expect(r.msgs.join(' ')).toContain('Load Balancer와 연결된 앱 서버가 한 AZ에만 있어요');
+  expect(r.msgs.join(' ')).toContain('가용 영역 A가 멈추면');
   // 앱 서버(EC2·컨테이너)가 하나도 없으면 오류
   await page.evaluate(() => { state.nodes.filter(n => ['ecs', 'fargate'].includes(n.type)).forEach(n => deleteNode(n.id)); render(); });
   r = await verdict(page);
@@ -966,7 +968,7 @@ test('CTR-05: EC2 없이 컨테이너(ECS·Fargate)가 앱 서버인 구성도 �
   expect(r.msgs.join(' ')).toContain('앱 서버가 없어요');
 });
 
-test('NAT-04: IGW와 이어지지 않은 NAT가 있으면 제안 20, NAT 칭찬(판정 6)도 나오지 않는다', async ({ page }) => {
+test('NAT-04: NAT가 IGW와 이어지지 않아 밖으로 나갈 길이 없으면 판정 6 경고, NAT 칭찬도 없다', async ({ page }) => {
   await openApp(page);
   await buildValidArch(page);
   await page.evaluate(() => {                                // NAT—IGW 선을 지워 NAT가 아무것과도 이어지지 않게
@@ -974,20 +976,18 @@ test('NAT-04: IGW와 이어지지 않은 NAT가 있으면 제안 20, NAT 칭찬(
     state.edges = state.edges.filter(e => e.from !== nat.id && e.to !== nat.id); render();
   });
   let r = await verdict(page);
-  expect(r.sug).toContain(20);
+  expect(r.issues).toContain(6);
   expect(r.praises).not.toContain('V6');
-  expect(r.msgs.join(' ')).toContain('NAT가 IGW와 이어져 있지 않아요');
+  expect(r.msgs.join(' ')).toContain('NAT가 IGW와 이어져 있지 않아');
   await connect(page, 'nat', 'igw');
   r = await verdict(page);
-  expect(r.sug).not.toContain(20);
+  expect(r.issues).not.toContain(6);
   expect(r.praises).toContain('V6');
-  // AZ B에 IGW와 안 이은 NAT를 더 두면 그 NAT만 짚는다
+  // AZ B에 IGW와 안 이은 NAT를 더 두면: 나갈 길은 있어 경고는 없지만 칭찬하지 않는다
   await page.evaluate(() => { addNode('nat', 880, 270); });
   r = await verdict(page);
-  expect(r.sug).toContain(20);
+  expect(r.issues).not.toContain(6);
   expect(r.praises).not.toContain('V6');
-  const ids = await page.evaluate(() => validation.suggestions.find(s => s.rule.id === 20).nodeIds);
-  expect(ids).toEqual([await page.evaluate(() => state.nodes.filter(n => n.type === 'nat')[1].id)]);
 });
 
 // ----- 40번: 흐름 단계 해설 -----
@@ -1073,4 +1073,19 @@ test('40번: 해설 문구의 근거 주소는 모두 AWS 공식 문서이고, �
   expect(r.refs.length).toBeGreaterThan(10);
   r.refs.forEach(u => expect(u).toMatch(/^https:\/\/docs\.aws\.amazon\.com\/.+\.html$/));
   expect(r.unknownTypes).toEqual([]);
+});
+
+test('흐름 점은 사실 경로만: 사용자—프라이빗 EC2 선에는 점이 없고, 범례는 "문제 없음"', async ({ page }) => {
+  await openApp(page);
+  await page.evaluate(() => loadExample('basic'));
+  await connect(page, 'pc', 'ec2');
+  await page.click('#btn-validate');
+  const r = await page.evaluate(() => {
+    const T = id => findNode(id).type;
+    const ed = state.edges.find(e => [T(e.from), T(e.to)].sort().join() === 'ec2,pc');
+    return { direct: validation.flow.some(f => f.id === ed.id), lbEc2: validation.flow.filter(f => T(f.src) === 'lb' && T(f.dst) === 'ec2').length };
+  });
+  expect(r.direct).toBe(false);
+  expect(r.lbEc2).toBe(2);
+  await expect(page.locator('.flow-legend')).toContainText('문제 없음');
 });

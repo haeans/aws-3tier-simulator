@@ -1,6 +1,6 @@
 // @ts-check
 // js/ui/learn.js — UI-16 오른쪽 학습 패널: [미션]·[문제] 탭 (43번)
-// 검증·성능 시뮬레이션은 아래 결과 패널, 배우는 기능(미션·문제)은 캔버스 오른쪽 이 패널에 둔다.
+// 검증·장애는 아래 결과 패널, 배우는 기능(미션·문제)은 캔버스 오른쪽 이 패널에 둔다.
 // 툴바 [학습]으로 열고 닫는다. 열림 여부와 고른 탭은 uiPrefs(js/ui/storage.js)에 저장한다.
 // 미션 내용은 js/ui/mission.js(renderMissionPanel), 문제 내용은 js/ui/problem.js(renderProblemPanel)가 그린다.
 

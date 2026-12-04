@@ -54,11 +54,15 @@ async function buildValidArch(page) {
     const T = t => state.nodes.filter(n => n.type === t);
     const E = (a, b) => state.edges.push({ id: newId('e'), from: a.id, to: b.id, fromSide: null, toSide: null, mid: null });
     E(T('pc')[0], T('igw')[0]); E(T('igw')[0], T('lb')[0]); E(T('lb')[0], T('ec2')[0]); E(T('lb')[0], T('ec2')[1]);
-    E(T('rds')[0], T('ec2')[0]);   // 일부러 RDS→EC2 순서로 저장 (방향 없는 연결 확인용)
+    E(T('rds')[0], T('ec2')[0]); E(T('ec2')[1], T('rds')[0]);   // 일부러 RDS→EC2 순서로도 저장 (방향 없는 연결 확인용)
     E(T('nat')[0], T('igw')[0]);   // NAT는 IGW로 나간다 (37번 NAT-04: 없으면 제안 20)
     render();
   });
 }
+
+// 박스 가운데 (박스 = 아이콘 48×48, js/data/services.js의 NODE_W·NODE_H)
+const BOX = 48;
+const mid = n => ({ x: n.x + BOX / 2, y: n.y + BOX / 2 });
 
 // 종류별 박스 목록 / 영역 목록 (앱 상태 읽기)
 const nodesOf = (page, type) => page.evaluate(t => state.nodes.filter(n => n.type === t), type);
@@ -90,4 +94,4 @@ const moveNode = (page, type, x, y, idx = 0) => page.evaluate(([type, x, y, idx]
   recomputeParents(); render();
 }, [type, x, y, idx]);
 
-module.exports = { APP_URL, openApp, loadTemplateAt, toScreen, drag, dragWorld, paletteDrop, buildValidArch, nodesOf, areasOf, connect, verdict, moveNode };
+module.exports = { APP_URL, BOX, mid, openApp, loadTemplateAt, toScreen, drag, dragWorld, paletteDrop, buildValidArch, nodesOf, areasOf, connect, verdict, moveNode };

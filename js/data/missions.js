@@ -18,7 +18,7 @@
 const MISSION_KINDS = {
   build:   { name: '만들기', desc: '기본 틀에서 시작해 3-Tier를 직접 만들어요' },
   fix:     { name: '고치기', desc: '실수가 숨은 구성에서 문제를 찾아 고쳐요' },
-  improve: { name: '개선',   desc: '정상인 구성을 더 좋은 설계로 다듬어요' },
+  improve: { name: '개선',   desc: '필수 조건을 갖춘 구성을 더 좋은 설계로 다듬어요' },
 };
 
 // 고치기 미션의 목표 (세 미션이 함께 씀): 무엇이 틀렸는지는 알려 주지 않고 남은 개수만 보여 준다. 힌트가 남은 문제 하나를 알려 준다
@@ -35,7 +35,7 @@ const MISSION_FIX_GOALS = [
 ];
 // 개선 미션의 목표 도구: 제안 id가 사라지면 달성. 힌트는 그 제안의 이유·할 일 (판정 화면과 같은 문구)
 const missionSugGoal = (id, text) => ({ text, hint: ctx => missionSugHint(ctx, id), check: ctx => !missionSug(ctx, id) });
-const MISSION_KEEP_OK = { text: '검증 결과는 "정상"으로 유지하기',
+const MISSION_KEEP_OK = { text: '검증 결과는 "필수 조건 충족"으로 유지하기',
   hint: '박스나 선을 지워서 제안을 없애면 안 돼요. 위쪽 [검증하기]를 눌러 오류·경고가 생기지 않았는지 확인해 보세요.',
   check: ctx => ctx.verdict().status === 'ok' };
 
@@ -129,11 +129,11 @@ const MISSIONS = [
       { text: 'NAT와 IGW를 연결하기',   // 제안 20
         hint: 'NAT의 연결점을 IGW까지 끌어 놓으세요. NAT로 모인 요청은 IGW를 지나 인터넷으로 나가요.',
         check: ctx => missionLinked(ctx, ['nat'], ['igw']) },
-      { text: '검증 결과가 "정상"이 되게 하기',
+      { text: '검증 결과가 "필수 조건 충족"이 되게 하기',
         hint: '이 목표는 자동으로 확인해요. 아직 ✓가 아니면 위쪽 [검증하기]를 눌러 무엇이 오류·경고인지 보고 고쳐 보세요.',
         check: ctx => ctx.verdict().status === 'ok' },
     ],
-    done: '기본 3-Tier 아키텍처를 직접 완성했어요! [검증하기]로 남은 제안을, [성능 시뮬레이션]으로 트래픽을 견디는지 확인해 보세요.',
+    done: '기본 3-Tier 아키텍처를 직접 완성했어요! [검증하기]로 남은 제안을, [장애] 탭으로 AZ가 멈춰도 버티는지 확인해 보세요.',
   },
 
   // ----- 고치기 (42-2): 기본 3-Tier에 실수를 넣은 구성. 근거는 실수마다 EXAMPLE_MISTAKES의 rule -----
@@ -192,10 +192,10 @@ const MISSIONS = [
       missionSugGoal(4, 'Auto Scaling 그룹으로 서버 수를 자동으로 조절하기'),
       missionSugGoal(12, 'NAT를 가용 영역마다 두기'),
       missionSugGoal(18, 'ElastiCache를 다른 가용 영역에도 두기'),
-      { text: ctx => '제안이 하나도 남지 않게 하기' + missionLeft(ctx.verdict().suggestions.length),
+      { text: ctx => '제안·생각해 볼 점이 하나도 남지 않게 하기' + missionLeft(ctx.verdict().suggestions.length),
         hint: ctx => missionSugHint(ctx, 0), check: ctx => !ctx.verdict().suggestions.length },
       MISSION_KEEP_OK,
     ],
-    done: '제안이 하나도 없는 모범 구성을 완성했어요! [성능 시뮬레이션]에서 장애를 넣어 정말 버티는지 확인해 보세요.',
+    done: '제안이 하나도 없는 모범 구성을 완성했어요! [장애] 탭에서 AZ를 꺼 정말 버티는지 확인해 보세요.',
   },
 ];

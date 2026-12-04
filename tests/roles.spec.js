@@ -38,21 +38,20 @@ test('퍼블릭 EC2 2개 → 프라이빗 EC2 1개: 웹·웹·앱으로 짐작�
   expect(v.issues).not.toContain(11);                                                    // 퍼블릭 웹 서버는 경고 아님
   expect(v.sug).toContain(25);                                                           // 대신 "웹 서버 위치" 제안
   expect(v.issues).toContain(7);                                                         // 웹 뒤의 앱 서버가 한 AZ에만
-  expect(v.msgs.join()).toContain('웹 서버 뒤의 앱 서버가 한 AZ에만');
+  expect(v.msgs.join()).toContain('가용 영역 A가 멈추면');
   const flow = await flowPairs(page);
   expect(flow).toEqual(expect.arrayContaining(['webA>app', 'pubB>app', 'app>rds']));
   expect(flow.some(f => f.startsWith('app>web') || f.startsWith('app>pubB'))).toBe(false);
-  const sim = await page.evaluate(() => { const r = simulateTraffic(100); return { ok: r.successRate, stuck: [...r.nodes.values()].filter(x => x.stuck).length }; });
-  expect(sim).toEqual({ ok: 1, stuck: 0 });                                              // 예전에는 웹 EC2가 "연결 끊김"(0%)
+  const sim = await page.evaluate(() => faultResult(state, new Set()).results.every(x => x.by));
+  expect(sim).toBe(true);                                                                // 요청이 DB까지 감
   // 앱 서버가 NAT와도 이어져 있어도(서버가 시작한 통신 선) 웹 → 앱으로 넘김 (사용자 확인에서 찾은 "연결 끊김")
   const withNat = await page.evaluate(() => {
     const app = state.nodes.filter(n => n.type === 'ec2')[2], nat = state.nodes.find(n => n.type === 'nat');
     state.edges.push({ id: newId('e'), from: app.id, to: nat.id, fromSide: null, toSide: null, mid: null });
     render();
-    const r = simulateTraffic(100);
-    return { ok: r.successRate, stuck: [...r.nodes.values()].filter(x => x.stuck).length };
+    return faultResult(state, new Set()).results.every(x => x.by);
   });
-  expect(withNat).toEqual({ ok: 1, stuck: 0 });
+  expect(withNat).toBe(true);
   const sg = await page.evaluate(() => networkSecurityGroup(state.nodes.filter(n => n.type === 'ec2')[2]).rules.map(r => r.source));
   expect(sg).toEqual(['웹 서버(EC2)의 보안 그룹']);
 });
@@ -77,7 +76,7 @@ test('Load Balancer와 이어지지 않은 퍼블릭 EC2는 점프 서버로 짐
   expect(sg.app).toContain('점프 서버의 보안 그룹');
 });
 
-test('설명 패널 "역할" 칸: 점프 서버를 [웹]으로 바꾸면 판정 26(요청이 앱 → 웹으로 되돌아감), [자동]으로 돌아오고 되돌리기도 된다', async ({ page }) => {
+test('설명 패널 "역할" 칸: 점프 서버를 [웹]으로 바꾸면 거꾸로 가는 선에 흐름 점이 없고, [자동]으로 돌아오고 되돌리기도 된다', async ({ page }) => {
   await openApp(page);
   await buildTiers(page, true);
   const c = await page.evaluate(() => centerOf(state.nodes.filter(n => n.type === 'ec2')[1]));
@@ -89,28 +88,30 @@ test('설명 패널 "역할" 칸: 점프 서버를 [웹]으로 바꾸면 판정 
   await click('#info-panel .ip-role[data-role="web"]');
   await expect(page.locator('#info-panel .ip-role.active')).toHaveText('웹');
   expect(await page.evaluate(() => state.nodes.filter(n => n.type === 'ec2')[1].role)).toBe('web');
-  let v = await verdict(page);
-  expect(v.issues).toContain(26);
-  expect(v.msgs.join()).toContain('요청이 앱 서버에서 웹 서버로 되돌아가는');
   expect(await flowPairs(page)).not.toContain('app>pubB');                               // 거꾸로 가는 선에는 흐름 점 없음
   await page.keyboard.press('Control+z');                                                // 되돌리기 → 자동
   expect(await page.evaluate(() => state.nodes.filter(n => n.type === 'ec2')[1].role)).toBeUndefined();
-  v = await verdict(page);
-  expect(v.issues).not.toContain(26);
 });
 
-test('판정 25: 점프 서버가 프라이빗 서브넷이면 오류, 판정 26: 점프 서버가 Load Balancer와 이어지면 경고', async ({ page }) => {
+test('판정 25: 점프 서버가 프라이빗 서브넷이면 오류', async ({ page }) => {
   await openApp(page);
   await buildTiers(page);
   await page.evaluate(() => { state.nodes.filter(n => n.type === 'ec2')[2].role = 'bastion'; render(); });
   let v = await verdict(page);
   expect(v.issues).toContain(25);
   expect(v.status).toBe('error');
+});
+
+test('생각해 볼 점 27: Load Balancer와 이어지지 않은 웹 서버는 역할을 묻고, 판정은 그대로', async ({ page }) => {
+  await openApp(page);
   await buildTiers(page);
-  await page.evaluate(() => { state.nodes.filter(n => n.type === 'ec2')[0].role = 'bastion'; render(); });
+  let v = await verdict(page);
+  expect(v.sug).not.toContain(27);
+  await page.evaluate(() => { state.nodes.filter(n => n.type === 'ec2')[2].role = 'web'; render(); });
   v = await verdict(page);
-  expect(v.issues).toContain(26);
-  expect(v.msgs.join()).toContain('점프 서버가 Load Balancer와 이어져');
+  expect(v.sug).toContain(27);
+  expect(v.msgs.join(' ')).toContain('웹 서버가 맞나요?');
+  expect(v.issues).not.toContain(26);
 });
 
 test('역할이 섞이지 않은 기본 3-Tier는 그대로: 이름표·관리 접속 범례 없음, 판정 25·26·제안 25 없음', async ({ page }) => {
@@ -134,18 +135,18 @@ test('예시 "웹·앱 분리": 아래쪽 LB를 내부용으로 짐작, 요청�
   const info = await page.evaluate(() => {
     const T = k => state.nodes.filter(n => n.type === k);
     const tag = n => `${n.type}:${serverRoleOf(n) || lbSchemeOf(n) || ''}`;
-    const r = simulateTraffic(100);
+    const r = faultResult(state, new Set());
     return {
       roles: T('ec2').map(n => serverRoleOf(n)), schemes: T('lb').map(n => lbSchemeOf(n)),
       flow: [...new Set(computeFlow(new Map()).filter(h => !h.roundTrip && !h.inspect).map(h => `${tag(findNode(h.src))}>${tag(findNode(h.dst))}`))],
-      sim: { ok: r.successRate, stuck: [...r.nodes.values()].filter(x => x.stuck).length },
+      sim: r.results.length > 0 && r.results.every(x => x.by),
       sg: [...T('lb'), ...T('ec2')].map(n => networkSecurityGroup(n).rules.map(x => x.source).join('|')),
     };
   });
   expect(info.roles).toEqual(['web', 'web', 'app', 'app']);
   expect(info.schemes).toEqual(['internet', 'internal']);
   expect(info.flow).toEqual(['pc:>igw:', 'igw:>lb:internet', 'lb:internet>ec2:web', 'ec2:web>lb:internal', 'lb:internal>ec2:app', 'ec2:app>rds:']);
-  expect(info.sim).toEqual({ ok: 1, stuck: 0 });
+  expect(info.sim).toBe(true);
   expect(info.sg).toEqual(['인터넷 전체 (0.0.0.0/0)', '웹 서버(EC2)의 보안 그룹', 'Load Balancer의 보안 그룹', 'Load Balancer의 보안 그룹',
     '내부 Load Balancer의 보안 그룹', '내부 Load Balancer의 보안 그룹']);
   await expect(page.locator('.node .node-role.r-internal')).toHaveCount(1);
@@ -213,7 +214,7 @@ test('설명 패널 "종류" 칸과 판정 27: 내부용으로 정한 LB가 IGW�
   expect(v.issues).toContain(27);
   expect(v.status).toBe('error');
   expect(v.praises).not.toContain('V1');                                               // 입구 칭찬도 하지 않음
-  expect(v.msgs.join()).toContain('내부 Load Balancer가 IGW와 이어져 있어요');
+  expect(v.msgs.join()).toContain('내부 Load Balancer는 IGW에서 닿지 않아요');
   await page.keyboard.press('Control+z');                                               // IGW 연결 되돌리기
   await page.mouse.click(p.x, p.y);
   await click('#info-panel .ip-scheme[data-scheme="internet"]');                        // 인터넷용으로 직접 → 이름표 없음, 알림 없음(사용자 결정)

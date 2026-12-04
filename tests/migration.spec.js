@@ -33,13 +33,13 @@ test('예시 "옮기는 중": 정상, 복제 선 5개(보라 점선), 보안 그
     return { status: v.status, issues: v.issues.length, sug22: v.suggestions.some(x => x.rule.id === 22),
       repl: state.edges.filter(ed => edgeInfoOf(ed).kind === 'replication' && [findNode(ed.from).type, findNode(ed.to).type].some(t => t === 'mgn' || t === 'dms')).length,
       sgMgn: networkSecurityGroup(mgn).rules[0], sgRds: networkSecurityGroup(rds).rules.map(x => x.source),
-      dms: c.rows.find(x => x.name.startsWith('DMS')).monthly, mgnCost: c.rows.find(x => x.name.startsWith('MGN')).monthly };
+      dms: c.rows.find(x => x.name.startsWith('DMS')).how, mgnCost: c.rows.find(x => x.name.startsWith('MGN')).how };
   });
   expect(r).toMatchObject({ status: 'ok', issues: 0, sug22: false, repl: 5 });   // 서버→MGN, MGN→EC2 2개, DB→DMS, DMS→RDS
   expect(r.sgMgn.port).toBe('TCP 1500 (복제)');
   expect(r.sgRds).toContain('DMS 복제 인스턴스의 보안 그룹');
-  expect(r.dms).toBeCloseTo(0.112 * 730, 6);
-  expect(r.mgnCost).toBeCloseTo(0.042 * 730, 6);
+  expect(r.dms).toContain('옮기는 동안만');
+  expect(r.mgnCost).toContain('원본 서버마다');
 });
 
 test('판정 22: MGN에 전환할 EC2가 없거나 DMS에 대상 RDS가 없으면 오류. 판정 20은 온프레미스 → MGN·DMS를 막지 않는다', async ({ page }) => {
@@ -48,7 +48,7 @@ test('판정 22: MGN에 전환할 EC2가 없거나 DMS에 대상 RDS가 없으�
   await unlink(page, 'mgn', 'ec2');
   let v = await verdictOf(page);
   expect(v.issues).toEqual([22]);
-  expect(v.msgs[0]).toContain('전환(cutover)할 EC2가 없어요');
+  expect(v.msgs[0]).toContain('MGN에 전환할 EC2가 없어요');
   await connect(page, 'mgn', 'ec2');
   await unlink(page, 'dms', 'rds');
   v = await verdictOf(page);

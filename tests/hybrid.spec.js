@@ -69,6 +69,7 @@ test('하이브리드: 고객 게이트웨이—VGW 연결이 하나면 이중�
   await buildHybrid(page);
   await connect(page, 'cgw', 'vgw');
   await connect(page, 'vgw', 'ec2');
+  await connect(page, 'vgw', 'ec2', 0, 1);   // 두 AZ의 EC2 모두 IDC DB로 (한 AZ만이면 판정 7)
   await connect(page, 'onprem-db', 'cgw');
   await connect(page, 'onprem-server', 'onprem-db');
   let v = await verdictOf(page);
@@ -118,15 +119,15 @@ test('VPN / Direct Connect: 고객 게이트웨이—VGW 선을 누르면 종류
 });
 
 // ----- 48-2: 라우팅 테이블·보안 그룹·성능·비용·예시 -----
-test('예시 "옮기기 전 (온프레미스)": VPC 없이 IDC만, 판정은 옮기기 전 구성으로 정상이고 성능은 서버 1대 처리량까지, AWS 요금 없음', async ({ page }) => {
+test('예시 "옮기기 전 (온프레미스)": VPC 없이 IDC만, 판정은 옮기기 전 구성으로 정상이고, 서버가 하나라 예비가 없으며, AWS 요금 없음', async ({ page }) => {
   await openApp(page);
   const r = await page.evaluate(() => {
     loadExample('onprem');
-    const v = validateArchitecture(), t = simulateTraffic(300), c = costOf();
+    const v = validateArchitecture(), c = costOf();
     return { vpc: state.containers.some(x => x.type === 'vpc'), idc: state.containers.filter(x => x.type === 'idc').length,
-      zones: state.nodes.filter(n => n.type !== 'pc').map(n => zoneOf(n)), status: v.status, mode: v.mode, served: t.served, cost: c.total, onprem: c.onprem };
+      zones: state.nodes.filter(n => n.type !== 'pc').map(n => zoneOf(n)), status: v.status, mode: v.mode, spof: faultSinglePoints(state).map(n => n.type), rows: c.rows.length, onprem: c.onprem };
   });
-  expect(r).toEqual({ vpc: false, idc: 1, zones: ['idc', 'idc'], status: 'ok', mode: 'onprem', served: 100, cost: 0, onprem: ['온프레미스 서버', '온프레미스 DB'] });
+  expect(r).toEqual({ vpc: false, idc: 1, zones: ['idc', 'idc'], status: 'ok', mode: 'onprem', spof: ['onprem-server', 'onprem-db'], rows: 0, onprem: ['온프레미스 서버', '온프레미스 DB'] });
 });
 
 test('예시 "하이브리드": AWS 서버가 VGW—고객 게이트웨이로 IDC의 DB를 쓰면 판정 정상(판정 5), DX + VPN 백업이라 이중화 제안 없음', async ({ page }) => {
@@ -160,25 +161,18 @@ test('하이브리드의 라우팅 테이블에 온프레미스 경로(VGW, 경�
   expect(r.sg).toEqual(['Load Balancer의 보안 그룹', '온프레미스 (192.168.0.0/16, VGW 거쳐)']);
 });
 
-test('성능: IDC ↔ AWS 연결 지연은 Direct Connect 5ms·VPN 20ms (둘 다면 빠른 쪽), 온프레미스는 장애 조치 없이 멈추면 실패. 비용: VPN 연결·DX 포트', async ({ page }) => {
+test('장애: 온프레미스 DB는 예비가 없어 멈추면 요청이 끊기고, 고객 게이트웨이도 예비 없는 곳. 비용: VPN 연결·DX 포트', async ({ page }) => {
   await openApp(page);
   const r = await page.evaluate(() => {
     loadExample('hybrid');
-    const vgw = state.nodes.find(n => n.type === 'vgw');
-    const both = perfLatency(vgw);
-    const dxEdge = state.edges.find(ed => ed.kind === 'dx');
-    state.edges = state.edges.filter(ed => ed !== dxEdge);   // VPN만 남김
-    const vpnOnly = perfLatency(vgw);
-    const okBefore = simulateTraffic(100).successRate;
-    const f = createFaults();
-    f.down.add(state.nodes.find(n => n.type === 'onprem-db').id);
-    const okDown = simulateTraffic(100, simFaultOptions(f)).successRate;
-    loadExample('hybrid');
+    const db = state.nodes.find(n => n.type === 'onprem-db');
+    const okBefore = faultResult(state, faultDownSet(state)).ok;
+    const okDown = faultResult(state, faultDownSet(state, [db.id])).ok;
+    const spof = faultSinglePoints(state).map(n => n.type);
     const c = costOf();
-    return { both, vpnOnly, okBefore, okDown, conn: c.rows.filter(x => /VPN|Direct/.test(x.name)).map(x => [x.name, Math.round(x.monthly * 100) / 100]) };
+    return { okBefore, okDown, spof, conn: c.rows.filter(x => /VPN|Direct/.test(x.name)).map(x => [x.name, x.count]) };
   });
-  expect([r.both, r.vpnOnly]).toEqual([5, 20]);
-  expect(r.okBefore).toBe(1);
-  expect(r.okDown).toBe(0);                                                             // IDC의 DB는 예비가 없다
-  expect(r.conn).toEqual([['Direct Connect 1Gbps 전용 포트', 219], ['Site-to-Site VPN 연결', 36.5]]);
+  expect([r.okBefore, r.okDown]).toEqual([true, false]);                                // IDC의 DB는 예비가 없다
+  expect(r.spof).toEqual(expect.arrayContaining(['onprem-db', 'cgw']));
+  expect(r.conn).toEqual([['Site-to-Site VPN 연결', 1], ['Direct Connect 포트', 1]]);
 });

@@ -141,3 +141,4 @@ if (removedAsgBoxes) {
   showToast(`Auto Scaling이 박스에서 그룹 영역으로 바뀌어, 예전 Auto Scaling 박스 ${removedAsgBoxes}개를 지웠어요. ` +
     '왼쪽 [영역]에서 Auto Scaling 그룹을 끌어다 EC2를 감싸 주세요.', 'warn');
 } else if (restored) showToast('이전에 작업하던 배치를 불러왔어요.');
+if (IS_GALLERY) document.body.appendChild(Object.assign(document.createElement('script'), { src: 'dev/gallery.js' }));

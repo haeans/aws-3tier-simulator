@@ -10,7 +10,7 @@
 // linkTo: 팔레트 추천 묶음에서 끌어 놓았을 때 연결할 박스 id. 연결하면 선택은 그 박스에 그대로 둔다 (이어서 추천을 더 놓기 쉽게)
 function addNode(type, cx, cy, linkTo) {
   const before = takeSnapshot();
-  const pos = fitRect(cx - NODE_W / 2, cy - NODE_H / 2, NODE_W, NODE_H);
+  const pos = fitRect(cx - NODE_W / 2, cy - NODE_H / 2, NODE_W, NODE_H, snapNode);
   const node = { id: newId('n'), type, x: pos.x, y: pos.y, parentContainer: null };
   state.nodes.push(node);
   snapToVpcEdge(node);
@@ -24,7 +24,7 @@ function addNode(type, cx, cy, linkTo) {
 
 // ----- VPC 경계선 스냅 (IGW 등) -----
 const EDGE_SNAP_TYPES = ['igw', 'vpce', 'clientvpn', 'vgw'];
-const EDGE_SNAP_DIST = NODE_W / 2;   // 박스 중심이 경계선에서 이 거리(px) 안이면 붙임 (박스 모서리가 선에 닿을 정도)
+const EDGE_SNAP_DIST = 50;   // 박스 중심이 경계선에서 이 거리(px) 안이면 붙임 (아이콘보다 넉넉히: 놓을 때 격자로 10px 밀려도 붙게)
 
 // 경계선 근처면 박스 중심이 VPC 테두리 위에 오도록 좌표 보정. 붙였으면 true.
 function snapToVpcEdge(node) {
@@ -197,7 +197,7 @@ function startMoveDrag(e, item, el) {
   const delta = (ev, snapIt) => {
     const p = clientToWorld(ev.clientX, ev.clientY);
     let nx = r.x + p.x - p0.x, ny = r.y + p.y - p0.y;
-    if (snapIt) { nx = snap(nx); ny = snap(ny); }
+    if (snapIt) { const sn = isContainer(item) ? snap : snapNode; nx = sn(nx); ny = sn(ny); }
     nx = clamp(nx, rangeX[0], rangeX[1]);
     ny = clamp(ny, rangeY[0], rangeY[1]);
     return { dx: nx - r.x, dy: ny - r.y };
